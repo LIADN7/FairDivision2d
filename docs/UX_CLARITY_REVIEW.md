@@ -116,7 +116,7 @@ It explains the protocol's safety (proportionality) guarantee — the standard r
 
 | Place (§6.1) | Now |
 |---|---|
-| a — per-round cut note | Guarantee clause removed; the note keeps "אנא חלקו את המפה לשני חלקים." + "אפשר לשרטט מחדש עד שתלחצו על אישור החלוקה." The explanation is in an "i" icon next to the cut instruction (`CutStatusPlate`), shown on hover only during the player's own cut phase: **"למה כדאי לחלק 50/50?"** / **"אם תחלקו את המפה לשני חלקים שערכם עבורכם 50% כל אחד, תוכלו להבטיח לעצמכם לפחות 50% באמצעות בחירה מתאימה. בחלוקה אחרת תוכלו לקבל יותר מ־50%, אבל גם פחות."** (states "by your values" and the matching-choice condition — the two gaps noted in §6.2) |
+| a — per-round cut note | Guarantee clause removed; the note keeps "אנא חלקו את המפה לשני חלקים." + "אפשר לשרטט מחדש עד שתלחצו על אישור החלוקה." The explanation is in an "i" icon next to the cut instruction (`CutStatusPlate`), shown on hover only during the player's own cut phase: **"מידע על החלוקה"** (2026-11-28; first implemented as "למה כדאי לחלק 50/50?", replaced by this neutral heading so the tooltip does not recommend an exact 50/50 cut) / **"אם תחלקו את המפה לשני חלקים שערכם עבורכם 50% כל אחד, תוכלו להבטיח לעצמכם לפחות 50% באמצעות בחירה מתאימה. בחלוקה אחרת תוכלו לקבל יותר מ־50%, אבל גם פחות."** (states "by your values" and the matching-choice condition — the two gaps noted in §6.2) |
 | b — exact-50 % note | Removed (`statusChange`; the returned value and readouts are unchanged) |
 | c — Help page bullets | Unchanged (the Help page now opens only from "?") |
 | d — practice Step 0 | Unchanged |

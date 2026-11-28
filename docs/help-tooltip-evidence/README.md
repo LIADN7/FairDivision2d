@@ -8,7 +8,7 @@ Captured 2026-11-27 on `feat/ux-help-tooltip-batch`, Unity 6000.2.10f1. Test mod
 |---|---|
 | `01_help_page_960x600.jpg` | Help page opened from "?" (Editor, 960×600): rules text unchanged, the map legend copy (Hebrew levels, current heat colours) and the new neutral map illustration. |
 | `02_help_page_1920x1080.jpg` | Same at 1920×1080. |
-| `03_webgl_tooltip_hover.jpg` | WebGL practice, own cut phase: real mouse hover on the "i" icon next to "שרטטו קו על המפה" shows "למה כדאי לחלק 50/50?" and the approved body; the start note no longer contains the 50 % clause. |
+| `03_webgl_tooltip_hover.jpg` | WebGL practice, own cut phase: real mouse hover on the "i" icon next to "שרטטו קו על המפה" shows the tooltip with the approved body — its heading here is the first version, "למה כדאי לחלק 50/50?", replaced on 2026-11-28 by "מידע על החלוקה" (Editor-verified, no new WebGL image); the start note no longer contains the 50 % clause. |
 | `04_opponent_mode_back_label.jpg` | Editor, Info round, opponent map shown: the toggle reads "חזרה לערכים שלי" in the existing deep-red mode; the cut plate, its icon and the Cut button are hidden. (Own view: "הצג את ערכי השחקן השני".) |
 | `05_practice_starts_on_step0.jpg` | Practice right after load: no Help page; tutorial Step 0 is shown and the cut plate (with its icon) is hidden while the step locks the game. |
 | `06_webgl_round1_start_no_help.jpg` | WebGL, real round 1 (Normal) right after the practice → round transition: game screen directly, cut plate with the info icon. |
