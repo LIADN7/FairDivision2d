@@ -128,51 +128,48 @@ public class Player : MonoBehaviourPunCallbacks
         //this.databaseTask =this.gameDatabase.InitializeCloud();
     }
 
+    // Survey identifiers (final readiness batch): read the URL parameters through the WebGL bridge, hand them to the
+    // session-wide capture-once store (Config.CaptureSurveyIds: the first valid value of each ID is kept and never
+    // replaced by a placeholder), then give this round's record and the final record the same session IDs. Each client
+    // reads its own URL; the IDs are never sent over the network, so the two players stay independent.
     private void SetDataFromURL()
     {
-        string surveyID = "defaultSurveyID";
-        string userID = "defaultUserID";
+        string surveyID = null;
+        string userID = null;
         if (Application.platform == RuntimePlatform.WebGLPlayer)
         {
-            System.IntPtr urlPtr = GetCurrentUrl();
-            string jsonInput = Marshal.PtrToStringUTF8(urlPtr);
-            // Debug.Log("aaaaa= " + urlPtr);
-            // Debug.Log("jsonInput= " + jsonInput);
-            if (string.IsNullOrEmpty(jsonInput) || jsonInput == "{}")
+            try
             {
-                Debug.Log("Received empty JSON, using default values.");
-            }
-            else
-            {
-                try
+                System.IntPtr urlPtr = GetCurrentUrl();
+                string jsonInput = Marshal.PtrToStringUTF8(urlPtr);
+                if (string.IsNullOrEmpty(jsonInput) || jsonInput == "{}")
+                {
+                    Debug.Log("Received empty JSON, using default values.");
+                }
+                else
                 {
                     var parsedData = JsonUtility.FromJson<SurveyData>(jsonInput);
-                    if (!string.IsNullOrEmpty(parsedData.surveyID))
+                    if (parsedData != null)
                     {
                         surveyID = parsedData.surveyID;
-                    }
-                    if (!string.IsNullOrEmpty(parsedData.userID))
-                    {
                         userID = parsedData.userID;
                     }
-                    Debug.Log("surveyID= " + surveyID + " , userID= " + userID);
-                }
-
-                catch (Exception ex)
-                {
-                    Debug.LogError($"Error parsing JSON: {ex.Message}");
                 }
             }
-            //Marshal.PtrToStringUTF8(urlPtr);
+            catch (Exception ex)
+            {
+                Debug.LogError($"Error reading survey identifiers from the URL: {ex.Message}");
+            }
         }
-        this.gameDatabase.userID = userID;
-        this.gameDatabase.surveyID = surveyID;
-        Config.inst.userID = userID;
-        Config.inst.surveyID = surveyID;
+        bool valid = Config.inst.CaptureSurveyIds(surveyID, userID);
+        Debug.Log("surveyID= " + Config.inst.surveyID + " , userID= " + Config.inst.userID
+            + (valid ? "" : " (missing or placeholder survey identifiers - flagged for manual review)"));
+        this.gameDatabase.userID = Config.inst.userID;
+        this.gameDatabase.surveyID = Config.inst.surveyID;
         if (PlayerData.inst != null)
         {
-            PlayerData.inst.SurveyID = surveyID;
-            PlayerData.inst.UserID = userID;
+            PlayerData.inst.SurveyID = Config.inst.surveyID;
+            PlayerData.inst.UserID = Config.inst.userID;
         }
     }
 
