@@ -98,6 +98,40 @@ Research-supervisor approved (50 % tooltip) and owner-approved (labels, Help vis
 | `שווי המשבצת עבורכם`, `נמוך` `בינוני` `גבוה` | Help page legend (copy of the map legend) | B | Replace the English `Low` / `High` on the Help page |
 | Help page bullets, practice Step 0 | — | **A** | Unchanged (incl. their 50 % sentences) |
 
+## Final readiness batch, 2026-12 (`feature/final-readiness`) — owner review pending
+
+Requested by the owner's Final Readiness brief (Help redesign, values intro card, tutorial visuals, Hebrew result). **Every existing Help bullet (B1–B8) and every existing tutorial sentence is kept verbatim** — the builder reads the bullets from each scene's own Help text and fails if there are not exactly eight; the 50 % guarantee and unequal-cut sentences are among them. Sentences marked *new* are additions for the owner to approve before `dev`.
+
+| Text (logical order) | Where | Class | Change |
+|---|---|---|---|
+| Headings `מטרת המשחק`, `ערכי המפה`, `חיתוך המפה`, `בחירת חלקים`, `תוצאת הסבב` | Help sections 1–5 (both scenes) | D | *new* |
+| `המטרה היא לקבל חלקים מהמפה ששווים לכם כמה שיותר – לפי הערכים האישיים שלכם, ולא בהכרח את השטח הגדול ביותר.` | Help §1, after B1 (real) / after `בסבב התרגול אתם משחקים מול המחשב.` (practice); B8 follows | B | *new* |
+| `כל משבצת במפה מייצגת כמה אתם רוצים לקבל את החלק הזה של המפה.` | Help §2, before B5 | B | *new* |
+| `האחוז שליד שם כל מחוז הוא החלק של המחוז מתוך השווי הכולל של המפה עבורכם.` | Help §2 after B5; tutorial Step 0a | B | *new* |
+| `אפשר לשרטט מחדש עד שתלחצו על אישור החלוקה.` | Help §3, after B2 | B | existing start-note sentence, reused |
+| `האחוזים מציינים את שווי השטח עבורכם - לא את גודלו.` | Help §3 (before B6, B7); tutorial Step 0 (last line) | B | existing value-caption sentence, reused |
+| `האחוז שמוצג על כל חלק הוא השווי שלו עבורכם.` | Help §4 after B3, B4; tutorial Step 1 P1/P2 (last line) | B | *new* |
+| `בסוף הסבב מוצג סך הכול שקיבלתם: השווי של החלקים שלכם עבורכם, באחוזים מתוך השווי של כל המפה.` | Help §5 | B | *new* |
+| `סבב התרגול אינו נכלל בחישוב התשלום.` | Help §5 (practice) | **A** | split out of the practice B1 `… הסבב אינו נכלל בחישוב התשלום.`; `הסבב` → `סבב התרגול` so the sentence stands alone in its section — **owner check** |
+| Illustration labels: `שחקן 1 / שחקן 2` + `בוחר חלק אחד`, `בוחר שני חלקים`, `מקבל את החלק שנשאר`; region chips `אדום ירוק צהוב כחול`; samples `כחול: 29.7%`, `צהוב: 22.7%`, `סך הכול קיבלתם: 52.4%`, `Tyrone = 7.19%`; legend `שווי המשבצת עבורכם` / `נמוך בינוני גבוה` (existing legend) | Help §2–§5 pictures | D | *new* (example numbers, not real values) |
+| Step 0a card: `המטרה: לקבל חלקים מהמפה ששווים לכם כמה שיותר – לפי הערכים האישיים שלכם, ולא בהכרח את השטח הגדול ביותר.` / `כל משבצת מייצגת כמה אתם רוצים לקבל את החלק הזה של המפה: ככל שמשבצת בהירה יותר, היא שווה לכם יותר.` / `האחוז שליד שם כל מחוז הוא החלק של המחוז מתוך השווי הכולל של המפה עבורכם.` | `TutorialStep/Step0a_Values` (new first card, practice) | B | *new* |
+| Step 1 pictures: P1 `אתם / המחשב / אתם` + `בוחרים חלק אחד`, `בוחר שני חלקים`, `מקבלים את החלק שנותר`; P2 `המחשב / אתם / המחשב` + `בוחר חלק אחד`, `בוחרים שני חלקים`, `מקבל את החלק שנותר` | `Step1_CutIntroP1` / `P2` illustration | D | *new* (mirrors each card's existing sentence) |
+| `סך הכול קיבלתם: X%` + caption `מתוך השווי של כל המפה, לפי הערכים שלכם.` | Round result plate (`Manager.textEndGameStatusRTL`, both scenes) | B | replaces the English `You get total: X%` on screen (P6). The legacy text is still written but its object is inactive; the value and its one-decimal format are unchanged |
+| `לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.` | `EndGamePlayerDataManager` (EndGameFlow), only when no valid survey IDs arrived | C | *new*; the return button is hidden in that case |
+
+### Owner review adjustments (2026-12-14, same branch)
+
+The owner approved the visual direction and asked for example labels and shorter tutorial texts. These rows replace the corresponding rows above.
+
+| Text (logical order) | Where | Change |
+|---|---|---|
+| `לדוגמה` | Badge on the county-label sample (Help §2, tutorial Step 0a) | *new* — marks `Tyrone = 7.19%` as an example, not the player's value |
+| `דוגמה לתוצאה` | Badge on the result sample (Help §5, both scenes) | *new* — marks the 29.7 % / 22.7 % / 52.4 % sample. The live round result is not labelled |
+| `המטרה: לקבל שטחים בעלי ערך גבוה עבורכם, לא בהכרח שטחים גדולים יותר.` / `כל משבצת מייצגת כמה אתם רוצים לקבל אותה. ככל שהיא בהירה יותר, היא שווה לכם יותר.` / `האחוז ליד כל מחוז מציין את חלקו מתוך הערך הכולל של המפה עבורכם.` | Step 0a | Owner's wording, replaces the three longer sentences |
+| Step 0: `גררו קו ישר אחד שמחלק את המפה לאדום וירוק.` / `חלוקה 50/50 לפי הערכים שלכם מבטיחה לכם לפחות 50%.` / `בסיום לחצו על אישור החלוקה.` / `האחוזים מציינים את שווי השטח עבורכם - לא את גודלו.` | Step 0 | The existing line `המטרה: לקבל חלקים ששווים לכם כמה שיותר.` is removed here because Step 0a states the objective just before. The 50 % sentence is verbatim; the other lines are unchanged |
+| `האחוז על כל חלק הוא שוויו עבורכם.` | Step 1 P1 / P2, last line | Shorter form of `האחוז שמוצג על כל חלק הוא השווי שלו עבורכם.`. The role sentences (1-2-1) are unchanged |
+| Help sentences | Help, both scenes | Unchanged (approved) |
+
 ## Deferred wording proposals (owner approval needed — not implemented)
 
 | # | Before | Proposed | Reason |
@@ -107,5 +141,5 @@ Research-supervisor approved (50 % tooltip) and owner-approved (labels, Help vis
 | P3 | EndGameFlow name field: unlabeled, prefilled, editable, never read by Finish | Either hide it, or add the label `השם שלכם` and make it read-only | It looks like a required input but has no effect. |
 | P4 | `ממתינים להתחברות השחקן השני!` | `ממתינים להתחברות השחקן השני` | Matches the other waiting messages (no exclamation mark). |
 | P5 | `השחקן השני ממשיך במשחק...` (replaces the result breakdown on the note) | Keep the breakdown and show `השחקן השני לחץ על המשך` in the waiting overlay instead | The note currently hides the player's own result (pre-existing; behaviour change). |
-| P6 | English legacy `You get total: x%`, `This is round number N`, `Player name and ID`, cut readouts | Hebrew via the existing TextRTL pattern, e.g. `סך הכול קיבלתם: x%`, `סבב N` | Known issue (PROJECT_CONTEXT §17). |
+| P6 | *(result total done in the final readiness batch above; the rest still open)* English legacy `You get total: x%`, `This is round number N`, `Player name and ID`, cut readouts | Hebrew via the existing TextRTL pattern, e.g. `סך הכול קיבלתם: x%`, `סבב N` | Known issue (PROJECT_CONTEXT §17). |
 | P7 | Tutorial proposals from the parity pass (card headings, Step 0 last sentence, `Step2_EndGame`, practice Help "שחקן 1 / שחקן 2", repeated 50 % sentence) | See PROJECT_CONTEXT §17 "Deferred text proposals" | Still not approved; nothing implemented. |

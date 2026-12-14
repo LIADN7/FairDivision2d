@@ -15,6 +15,16 @@ Unity 6 (6000.2.10f1) + Photon PUN 2 research game for two-player fair division 
 - **Preserve research behavior and results.** Never change selection rules, valuations, experimental conditions, synchronization, data logging or reward calculations without explicit research-owner approval.
 - **Prefer minimal, isolated changes** to existing scenes and scripts. Avoid general refactoring or architecture redesign; refactor only when strictly required by an approved feature or bug fix, and say so in the plan.
 - **Every implementation includes regression verification** appropriate to its risk (e.g. both clients show the same regions, the 1-2-1 order, identical percentages and saved values before/after), and the plan states how it will be checked.
+- **UI/UX batch workflow (mandatory, owner decision 2026-12-14):**
+  1. Implement the approved changes.
+  2. Run only the essential checks: compilation, scene references, research-data diff (valuations, rules, records unchanged), test-mode safety, and a short smoke test.
+  3. Present the result for human visual review (Editor screenshots of the changed screens).
+  4. **Stop and wait for explicit owner approval** of the visual direction.
+  5. Address the visual feedback.
+  6. Only after visual approval, run the comprehensive validation (WebGL Development build, two-client run, saves, export) as the batch requires.
+  7. Request final approval before merging.
+  - No expensive builds or full end-to-end runs before the visual direction is approved.
+  - For minor presentation corrections after comprehensive testing, run focused regression checks proportional to the actual change (compile, references, changed panels, research-data diff, short smoke test), not the whole suite again.
 - **Branch model:** `dev` is the shared integration branch; start each new UX batch on a feature branch from `dev`. `main` is strictly human-controlled.
 
 ## Working rules

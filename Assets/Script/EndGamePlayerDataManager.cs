@@ -35,6 +35,9 @@ public class EndGamePlayerDataManager : MonoBehaviour
     private const string saveFailedRTL = "השמירה נכשלה. בדקו את החיבור לאינטרנט ולחצו שוב על \"שלח\".";
     // Shown instead when a round record was never collected (or conflicted): pressing Save again cannot repair it.
     private const string saveIncompleteRTL = "חסרים נתונים מאחד הסבבים ולא ניתן להשלים את השמירה. אנא פנו לצוות המחקר.";
+    // Final readiness batch: shown after a confirmed save when the game URL carried no valid survey identifiers. The
+    // return button then stays hidden, so placeholder IDs are never reported to the survey panel.
+    private const string surveyIdsMissingRTL = "לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private const string returnUnavailableTestRTL = "מצב בדיקה: המעבר לסקר אינו זמין.";
 #endif
@@ -185,21 +188,34 @@ public class EndGamePlayerDataManager : MonoBehaviour
             submit.gameObject.SetActive(false);
         }
         string status = savedRTL;
-        if (returnToSurveyButton != null)
+        bool hasSurveyIds = Config.inst != null && Config.inst.HasSurveyIds();
+        if (!hasSurveyIds)
+        {
+            // No valid survey identifiers: no return button (the data is saved; the research team matches the run by
+            // its saved records). Same behaviour in test mode and in participant builds.
+            if (returnToSurveyButton != null)
+            {
+                returnToSurveyButton.gameObject.SetActive(false);
+            }
+            status += "\n" + surveyIdsMissingRTL;
+        }
+        else if (returnToSurveyButton != null)
         {
             returnToSurveyButton.gameObject.SetActive(true);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Test mode never reports to the survey panel (Config.RedirectToSurvey is suppressed): shown as unavailable.
+            // The suppressed redirect still logs the would-be completion URL once, for verification.
             returnToSurveyButton.interactable = false;
             status += "\n" + returnUnavailableTestRTL;
+            Config.inst.RedirectToSurvey(PlayerData.inst != null ? PlayerData.inst.GetNormalizeWinning() : 0f);
 #endif
         }
         SetSaveStatus(status, saveSucceededColor);
     }
 
     // Step B - return to the survey: a separate click, only after a confirmed save, at most once per EndGameFlow visit.
-    // Uses the existing redirect unchanged (Config.RedirectToSurvey with the unrounded PlayerData reward; suppressed in
-    // test mode). It never triggers a Cloud Save write.
+    // Uses Config.RedirectToSurvey (surveyID, userID and status only; suppressed in test mode; refused without valid
+    // survey identifiers). It never triggers a Cloud Save write.
     public void OnReturnToSurveyClicked()
     {
         if (!saveSucceeded || returnStarted)
@@ -214,7 +230,10 @@ public class EndGamePlayerDataManager : MonoBehaviour
         float winnings = PlayerData.inst != null ? PlayerData.inst.GetNormalizeWinning() : 0f;
         if (Config.inst != null)
         {
-            Config.inst.RedirectToSurvey(winnings);
+            if (!Config.inst.RedirectToSurvey(winnings))
+            {
+                SetSaveStatus(savedRTL + "\n" + surveyIdsMissingRTL, saveSucceededColor);
+            }
         }
         else
         {

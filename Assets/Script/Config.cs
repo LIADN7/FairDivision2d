@@ -10,8 +10,14 @@ public class Config : MonoBehaviour
     [SerializeField] protected bool seeOtherEnable = false;
     [SerializeField] protected int timeForHelpPage = 10;
 
-    public string userID { get; set; } = "defaultUserID"; // A User ID of the player
-    public string surveyID { get; set; } = "defaultSurveyID"; // A survey ID of the survey
+    // Survey identifiers of this participant, read from the game URL (Player.SetDataFromURL) and kept for the whole
+    // session (Config is DontDestroyOnLoad). The defaults are placeholders, never valid survey identifiers: they stay in
+    // the records when the URL carried no IDs (flagged by the export) and never reach the survey panel.
+    public const string DefaultUserID = "defaultUserID";
+    public const string DefaultSurveyID = "defaultSurveyID";
+    private const string SurveyCompletionEndpoint = "https://www.panel4all.co.il/survey_runtime/external_survey_status.php";
+    public string userID { get; set; } = DefaultUserID; // A User ID of the player
+    public string surveyID { get; set; } = DefaultSurveyID; // A survey ID of the survey
     private int roundNumber = 0;
     private void Awake()
     {
@@ -104,13 +110,57 @@ public class Config : MonoBehaviour
         return "";
     }
 
+    // A real survey identifier: present and not one of the placeholders.
+    public static bool IsValidSurveyId(string value)
+    {
+        return !string.IsNullOrWhiteSpace(value) && value != DefaultSurveyID && value != DefaultUserID;
+    }
+
+    public bool HasSurveyIds()
+    {
+        return IsValidSurveyId(surveyID) && IsValidSurveyId(userID);
+    }
+
+    // Capture-once: each identifier is set from the first valid value read during the session and is never replaced
+    // afterwards (a later failed or partial read cannot turn a valid ID back into a placeholder). Values are kept
+    // exactly as received. Returns true when both identifiers are valid after the call.
+    public bool CaptureSurveyIds(string incomingSurveyID, string incomingUserID)
+    {
+        if (!IsValidSurveyId(surveyID) && IsValidSurveyId(incomingSurveyID))
+        {
+            surveyID = incomingSurveyID;
+        }
+        if (!IsValidSurveyId(userID) && IsValidSurveyId(incomingUserID))
+        {
+            userID = incomingUserID;
+        }
+        return HasSurveyIds();
+    }
+
+    // Completion URL expected by the survey panel: surveyID, userID and status only (the panel accepts no winnings
+    // parameter; the reward is delivered separately from the saved final records). Both IDs are URL-encoded.
+    public string BuildSurveyRedirectUrl(bool isFinish = true)
+    {
+        string status = isFinish ? "finish" : "filterout";
+        return SurveyCompletionEndpoint + "?surveyID=" + Uri.EscapeDataString(surveyID ?? "")
+            + "&userID=" + Uri.EscapeDataString(userID ?? "") + "&status=" + status;
+    }
+
+    // Opens the survey completion page. The winnings argument is kept for existing callers only: the reward is
+    // calculated, shown and saved exactly as before, but it is no longer sent in the URL. Returns false, and opens
+    // nothing, when the session has no valid survey identifiers (placeholders are never reported to the panel).
     public bool RedirectToSurvey(float winnings = 0f, bool isFinish = true)
     {
         string status = isFinish ? "finish" : "filterout";
-        string url = $"http://www.panel4all.co.il/survey_runtime/external_survey_status.php?surveyID={surveyID}&userID={userID}&status={status}&winnings={winnings}";
+        if (!HasSurveyIds())
+        {
+            Debug.LogWarning("Survey redirect not sent: the game URL carried no valid survey identifiers (status=" + status + ").");
+            return false;
+        }
+        string url = BuildSurveyRedirectUrl(isFinish);
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
-        // Test isolation: never report a test session to the survey panel.
-        Debug.Log("TEST MODE: survey redirect suppressed (status=" + status + ").");
+        // Test isolation: never report a test session to the survey panel. The would-be URL is logged for verification.
+        Debug.Log("TEST MODE: survey redirect suppressed (status=" + status + "). Would open: " + url);
 #else
         Debug.Log("Redirecting to survey URL: " + url);
         Application.OpenURL(url);
