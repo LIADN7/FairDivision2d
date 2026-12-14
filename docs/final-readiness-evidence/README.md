@@ -17,3 +17,5 @@ All captures are **test mode** (Editor Play Mode or the WebGL Development build 
 | 26 | `endgame_missing_ids_960` | End screen without valid survey IDs (simulated in the Editor): return button hidden, contact-the-research-team line |
 
 Run summary (run `20261214-203936-f9c183`, room `Room_1`, pool `uxtest_2.42`, Cloud Save `development`): see PROJECT_CONTEXT §17 "Final readiness batch".
+
+**Updated 2026-12-14 after the owner's visual review** (example badges `לדוגמה` / `דוגמה לתוצאה`, shorter tutorial texts): 01, 04–15 were recaptured in the Editor (test mode). 02–03 (real-game Help at 1280/1600) and the WebGL images 17–26 show the state before these adjustments. The real-game Help layout is the same as in the practice scene (05–08).

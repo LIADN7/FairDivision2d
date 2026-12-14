@@ -119,6 +119,19 @@ Requested by the owner's Final Readiness brief (Help redesign, values intro card
 | `סך הכול קיבלתם: X%` + caption `מתוך השווי של כל המפה, לפי הערכים שלכם.` | Round result plate (`Manager.textEndGameStatusRTL`, both scenes) | B | replaces the English `You get total: X%` on screen (P6). The legacy text is still written but its object is inactive; the value and its one-decimal format are unchanged |
 | `לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.` | `EndGamePlayerDataManager` (EndGameFlow), only when no valid survey IDs arrived | C | *new*; the return button is hidden in that case |
 
+### Owner review adjustments (2026-12-14, same branch)
+
+The owner approved the visual direction and asked for example labels and shorter tutorial texts. These rows replace the corresponding rows above.
+
+| Text (logical order) | Where | Change |
+|---|---|---|
+| `לדוגמה` | Badge on the county-label sample (Help §2, tutorial Step 0a) | *new* — marks `Tyrone = 7.19%` as an example, not the player's value |
+| `דוגמה לתוצאה` | Badge on the result sample (Help §5, both scenes) | *new* — marks the 29.7 % / 22.7 % / 52.4 % sample. The live round result is not labelled |
+| `המטרה: לקבל שטחים בעלי ערך גבוה עבורכם, לא בהכרח שטחים גדולים יותר.` / `כל משבצת מייצגת כמה אתם רוצים לקבל אותה. ככל שהיא בהירה יותר, היא שווה לכם יותר.` / `האחוז ליד כל מחוז מציין את חלקו מתוך הערך הכולל של המפה עבורכם.` | Step 0a | Owner's wording, replaces the three longer sentences |
+| Step 0: `גררו קו ישר אחד שמחלק את המפה לאדום וירוק.` / `חלוקה 50/50 לפי הערכים שלכם מבטיחה לכם לפחות 50%.` / `בסיום לחצו על אישור החלוקה.` / `האחוזים מציינים את שווי השטח עבורכם - לא את גודלו.` | Step 0 | The existing line `המטרה: לקבל חלקים ששווים לכם כמה שיותר.` is removed here because Step 0a states the objective just before. The 50 % sentence is verbatim; the other lines are unchanged |
+| `האחוז על כל חלק הוא שוויו עבורכם.` | Step 1 P1 / P2, last line | Shorter form of `האחוז שמוצג על כל חלק הוא השווי שלו עבורכם.`. The role sentences (1-2-1) are unchanged |
+| Help sentences | Help, both scenes | Unchanged (approved) |
+
 ## Deferred wording proposals (owner approval needed — not implemented)
 
 | # | Before | Proposed | Reason |
