@@ -24,7 +24,7 @@ Cloud Save returns object fields in alphabetical order (field order is not meani
 | Player 1 / Player 2 | `PhotonNetwork.IsMasterClient` at the start of each real round (1 = master = first chooser, receives the remainder) | `PlayerRole`, and `P<role>` in the key |
 | Unity player | Anonymous Unity Authentication player ID (owner of the record; one per browser profile and origin, cached session token) | `UnityPlayerId` |
 | Round | `ScenarioNum` 0–5 (shown to players as round 1–6) and `R<round>` in the key | `ScenarioNum`, `ScenarioType` |
-| Survey participant | URL parameters `userID`, `surveyID` (WebGL), else `defaultUserID` / `defaultSurveyID` — unchanged | `userID` / `surveyID` (round), `UserID` / `SurveyID` (final) |
+| Survey participant | URL parameters `surveyID`, `userID` (WebGL bridge `MasterURL.jslib`: the game page's own URL first, else the embedding page's referrer, e.g. the itch.io page). `Config.CaptureSurveyIds` keeps the first valid value per field for the whole session (never replaced by a placeholder or a later different value); with none, the placeholders `defaultSurveyID` / `defaultUserID` are stored, the end screen offers no survey return, and the record is a manual-review case (§6 "Reward list"). The lobby username is stored separately (`Name`, round `PlayerName`) and never replaces `UserID` (2026-12, `feature/final-readiness`) | `userID` / `surveyID` (round), `UserID` / `SurveyID` (final) |
 
 Two players who share one anonymous identity (two tabs of the same browser profile on the same site) still get different keys, because the role is part of the key.
 
@@ -81,6 +81,18 @@ Key styles read: readable `CutAChoose_<round>_<ScenarioType>_<runId>_P<role>` / 
 
 How to: **identify one experiment** — one `RunId` row in `experiments.csv`; **find both players** — `players.csv` rows with that `RunId` (`PlayerRole` 1 and 2, `OwnerPlayerId`); **locate the six rounds** — `rounds.csv` rows `RunId`, `PlayerRole`, `ScenarioNum` 0–5; **chat / info data** — `ChatHistory` and `CountPlayerSeeOther` in the round JSON (counts in `rounds.csv`); **reward** — `players.csv` `WinRandIndex`, `Winnings`; **two experiments** — different `RunId` (the prefix is the UTC creation time); **incomplete experiment** — `Complete = False` with the reason in `Issues` (missing role, missing rounds, missing final record).
 
+**Reward list (2026-12, `feature/final-readiness`).** After `cc_export.py`:
+
+```bash
+python tools/research_export/reward_list.py out_dir reward_out [--test-pattern REGEX] [--include-pii]
+```
+
+- `reward_list.csv` — `surveyID,userID,winnings`, one row per **clean** final record only (both IDs valid, final record present, winnings numeric and `WinningsCheck` ok, complete run, no duplicate, not a test record). `winnings` is copied exactly as stored in the final record (no rounding, no currency conversion); the end screen shows the same value with one decimal (`DisplayedAmount` in the review file).
+- `reward_review.csv` — every final/player row with `Status` (`OK` / `REVIEW`), the IDs, `winnings`, `DisplayedAmount`, `Username` (lobby name; the PII column `Name` only with `--include-pii`), `RunId`, `PlayerRole`, `WinRandIndex`, `PaymentRound`, `PaymentRoundResult`, `WinningsCheck`, `RoundsMissing`, `FinalKey`, `Issues`. Flags: missing final record; missing or non-numeric winnings; placeholder or empty IDs; test record (`--test-pattern`, default `(?i)test|^SYN_|^QA` on IDs, run and name); the same (`surveyID`,`userID`) more than once (all copies flagged, none chosen); `WinningsCheck` mismatch; incomplete run; run-level issues for that role.
+- Nothing is resolved automatically: every `REVIEW` row needs a human decision before payment. Tests: `python tools/research_export/test_reward_list.py` (synthetic records only).
+
+**Production export prerequisites (not done here).** A read-only service account (*Cloud Save Viewer*, §6 "Fetching") created by the owner in the Unity dashboard, its key kept outside the repository; the `production` environment ID; one `<playerId>.json` per player fetched with it; then `cc_export.py` and `reward_list.py` on a local, access-controlled machine. No real participant data was read or exported while building this tool.
+
 ## 7. Test-mode read-back (validation helper)
 
 Editor and Development builds only (compiled out of Release): `DatabaseManager.TestReadBackAsync(filter)` reads **the signed-in player's own** data back from Cloud Save — every key with its modification time and the full values of the keys that **contain** the filter (since 2026-11-13 a substring, e.g. the run ID, because the run ID sits in the middle of the readable keys). In WebGL call `unityInstance.SendMessage("DatabaseManager", "TestReadBackRecords", "<runId>")`; it logs `READBACK-PART <id> <i>/<n> <text>` lines (WebGL truncates a log line at 8191 characters); joining the parts gives the read-back document, which `cc_export.py` accepts directly. Read-only; it logs no tokens (the anonymous player ID is not a credential).
@@ -93,4 +105,5 @@ Editor and Development builds only (compiled out of Release): `DatabaseManager.T
 - The Save button can be pressed again after a failure without limit; each press runs at most 3 attempts per unconfirmed record.
 - Chat messages that arrive after a player pressed Next are not in that player's record (owner decision: not a priority).
 - `RunIdShared = false` runs (room without the property) cannot be linked by ID.
-- The survey provider is not integrated; the return button uses the existing panel4all redirect in Release (not exercised; suppressed in test mode).
+- Survey return (Release only; suppressed in test mode): after a confirmed save the button opens `https://www.panel4all.co.il/survey_runtime/external_survey_status.php?surveyID=<id>&userID=<id>&status=finish` (URL-encoded, no winnings parameter). Without valid IDs the button is hidden and the end screen asks the participant to contact the research team. The live endpoint was never called during development.
+- On itch.io the IDs reach the game only through the page's referrer (the game iframe URL carries no query): this works in browsers that honour itch's `no-referrer-when-downgrade` policy; a browser that trims cross-site referrers loses them (record → manual review). See PROJECT_CONTEXT §17 "Final readiness batch".
