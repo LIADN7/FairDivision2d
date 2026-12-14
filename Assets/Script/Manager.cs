@@ -18,6 +18,9 @@ public class Manager : MonoBehaviour
     [SerializeField] protected GameObject HomeButton;
     [SerializeField] protected GameObject NextButton;
     [SerializeField] protected Text textEndGameStatus;
+    // Final readiness batch (display only): optional Hebrew round-result label (TMP, Right To Left). When assigned it
+    // shows "סך הכול קיבלתם: X%" instead of the legacy English "You get total" text, in practice and real rounds alike.
+    [SerializeField] protected TextMeshProUGUI textEndGameStatusRTL;
     [SerializeField] protected Text textNote;
     [SerializeField] protected TextMeshProUGUI textNoteRTL;
     // Display only (UX-012): whose valuation the map shading and readouts show. The plate sits above the cut readouts
@@ -153,7 +156,12 @@ public class Manager : MonoBehaviour
     public void setEndGameLayer(float sum,bool isReelGame=true)
     {
         // Display only: one decimal. The unrounded sum is still passed to RandArrays below.
-        this.textEndGameStatus.text = "You get total: " + sum.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        string total = sum.ToString("0.0", System.Globalization.CultureInfo.InvariantCulture) + "%";
+        this.textEndGameStatus.text = "You get total: " + total;
+        if (this.textEndGameStatusRTL != null)
+        {
+            this.textEndGameStatusRTL.text = PrepareRtlNote("סך הכול קיבלתם: " + total);
+        }
         this.viewTotalValueEndGame.SetActive(true);
         NextButton.SetActive(true);
         this.cutBt.SetActive(false);
