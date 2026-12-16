@@ -10,6 +10,10 @@ mergeInto(LibraryManager.library, {
     //     referrers to the origin pass no parameters, and the game then keeps its placeholder IDs.
     // Never throws: a missing referrer or an unparsable URL yields "{}" instead of a JavaScript error.
     GetCurrentUrl: function () {
+        // Parameter names are matched case-insensitively and handed to the game under their canonical names
+        // (surveyID, userID): a link typed as surveyid / userId / SURVEYID used to arrive under a key the game never read,
+        // and a framed game then ignored the embedding page's IDs altogether. Every other parameter keeps its own name.
+        var CANONICAL = { surveyid: "surveyID", userid: "userID" };
         function readParams(url) {
             var out = {};
             if (!url) {
@@ -17,7 +21,10 @@ mergeInto(LibraryManager.library, {
             }
             try {
                 new URL(url).searchParams.forEach(function (value, key) {
-                    out[key] = value;
+                    var canonical = CANONICAL[key.toLowerCase()] || key;
+                    if (!Object.prototype.hasOwnProperty.call(out, canonical) || !out[canonical]) {
+                        out[canonical] = value; // first non-empty occurrence wins
+                    }
                 });
             } catch (e) {
                 out = {};
@@ -62,7 +69,8 @@ mergeInto(LibraryManager.library, {
         } catch (e) {
             jsonString = "{}";
         }
-        console.log("GetCurrentUrl (" + source + "): " + jsonString);
+        // Only the source and the parameter names are logged: the identifiers belong to the participant.
+        console.log("GetCurrentUrl (" + source + "): parameters=[" + Object.keys(result).join(",") + "]");
         var length = lengthBytesUTF8(jsonString) + 1;
         var buffer = _malloc(length);
         stringToUTF8(jsonString, buffer, length);

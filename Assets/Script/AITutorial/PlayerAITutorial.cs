@@ -71,8 +71,6 @@ public class PlayerAITutorial : MonoBehaviourPunCallbacks
 
     private CutAndChoosePlayerDatabase gameDatabase = new CutAndChoosePlayerDatabase();
     //private Task databaseTask;
-    [DllImport("__Internal")]
-    private static extern System.IntPtr GetCurrentUrl();
     void Start()
     {
 
@@ -127,59 +125,14 @@ public class PlayerAITutorial : MonoBehaviourPunCallbacks
         //this.databaseTask =this.gameDatabase.InitializeCloud();
     }
 
+    // Not called (the practice round saves nothing; the survey identifiers are read at startup by Config and again by
+    // Player.SetDataFromURL in the first real round). Kept mirrored to the real scene's capture-once rule so that
+    // re-enabling the call can never overwrite a captured identifier with a placeholder (it used to).
     private void SetDataFromURL()
     {
-        string surveyID = "defaultSurveyID";
-        string userID = "defaultUserID";
-        if (Application.platform == RuntimePlatform.WebGLPlayer)
-        {
-            System.IntPtr urlPtr = GetCurrentUrl();
-            string jsonInput = Marshal.PtrToStringUTF8(urlPtr);
-            // Debug.Log("aaaaa= " + urlPtr);
-            // Debug.Log("jsonInput= " + jsonInput);
-            if (string.IsNullOrEmpty(jsonInput) || jsonInput == "{}")
-            {
-                Debug.Log("Received empty JSON, using default values.");
-            }
-            else
-            {
-                try
-                {
-                    var parsedData = JsonUtility.FromJson<SurveyData>(jsonInput);
-                    if (!string.IsNullOrEmpty(parsedData.surveyID))
-                    {
-                        surveyID = parsedData.surveyID;
-                    }
-                    if (!string.IsNullOrEmpty(parsedData.userID))
-                    {
-                        userID = parsedData.userID;
-                    }
-                    Debug.Log("surveyID= " + surveyID + " , userID= " + userID);
-                }
-
-                catch (Exception ex)
-                {
-                    Debug.LogError($"Error parsing JSON: {ex.Message}");
-                }
-            }
-            //Marshal.PtrToStringUTF8(urlPtr);
-        }
-        this.gameDatabase.userID = userID;
-        this.gameDatabase.surveyID = surveyID;
-        Config.inst.userID = userID;
-        Config.inst.surveyID = surveyID;
-        // Open new tab for the player's survey
-        // Application.OpenURL("http://www.panel4all.co.il");
-        // http://www.panel4all.co.il/survey_runtime/external_survey_status.php?surveyID=XXXXX&userID=YYYYY&status=finish
-        // http://www.panel4all.co.il/survey_runtime/external_survey_status.php?surveyID=XXXXX&userID=YYYYY&status=filterout
-
-    }
-
-    [Serializable]
-    private class SurveyData
-    {
-        public string surveyID;
-        public string userID;
+        Config.inst.CaptureFromPage();
+        this.gameDatabase.userID = Config.inst.userID;
+        this.gameDatabase.surveyID = Config.inst.surveyID;
     }
 
     [PunRPC]

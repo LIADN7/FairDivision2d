@@ -80,8 +80,6 @@ public class Player : MonoBehaviourPunCallbacks
 
     private CutAndChoosePlayerDatabase gameDatabase = new CutAndChoosePlayerDatabase();
     //private Task databaseTask;
-    [DllImport("__Internal")]
-    private static extern System.IntPtr GetCurrentUrl();
     void Start()
     {
 
@@ -134,35 +132,8 @@ public class Player : MonoBehaviourPunCallbacks
     // reads its own URL; the IDs are never sent over the network, so the two players stay independent.
     private void SetDataFromURL()
     {
-        string surveyID = null;
-        string userID = null;
-        if (Application.platform == RuntimePlatform.WebGLPlayer)
-        {
-            try
-            {
-                System.IntPtr urlPtr = GetCurrentUrl();
-                string jsonInput = Marshal.PtrToStringUTF8(urlPtr);
-                if (string.IsNullOrEmpty(jsonInput) || jsonInput == "{}")
-                {
-                    Debug.Log("Received empty JSON, using default values.");
-                }
-                else
-                {
-                    var parsedData = JsonUtility.FromJson<SurveyData>(jsonInput);
-                    if (parsedData != null)
-                    {
-                        surveyID = parsedData.surveyID;
-                        userID = parsedData.userID;
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                Debug.LogError($"Error reading survey identifiers from the URL: {ex.Message}");
-            }
-        }
-        bool valid = Config.inst.CaptureSurveyIds(surveyID, userID);
-        Debug.Log("surveyID= " + Config.inst.surveyID + " , userID= " + Config.inst.userID
+        bool valid = Config.inst.CaptureFromPage();
+        Debug.Log("surveyID= " + Config.DescribeId(Config.inst.surveyID) + " , userID= " + Config.DescribeId(Config.inst.userID)
             + (valid ? "" : " (missing or placeholder survey identifiers - flagged for manual review)"));
         this.gameDatabase.userID = Config.inst.userID;
         this.gameDatabase.surveyID = Config.inst.surveyID;
@@ -171,13 +142,6 @@ public class Player : MonoBehaviourPunCallbacks
             PlayerData.inst.SurveyID = Config.inst.surveyID;
             PlayerData.inst.UserID = Config.inst.userID;
         }
-    }
-
-    [Serializable]
-    private class SurveyData
-    {
-        public string surveyID;
-        public string userID;
     }
 
     [PunRPC]

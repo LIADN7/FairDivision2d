@@ -1,6 +1,7 @@
 
 using System;
 using System.Linq.Expressions;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 public class Config : MonoBehaviour
@@ -32,7 +33,36 @@ public class Config : MonoBehaviour
     void Start()
     {
         inst = this;
+        // Earliest point of the session: read this browser's own survey identifiers once, before the lobby and every
+        // round. Player.SetDataFromURL repeats the (capture-once) read, so a page that only delivers the IDs later
+        // still counts, and a valid ID is never replaced.
+        CaptureFromPage();
+    }
 
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern System.IntPtr GetCurrentUrl();
+#endif
+
+    // Reads the survey identifiers from this client's own page (MasterURL.jslib GetCurrentUrl: the game URL, or the
+    // embedding page's URL) and keeps them with the capture-once rule. Outside WebGL there is no page URL: nothing
+    // is read and nothing is invented. Returns true when both identifiers are valid afterwards.
+    public bool CaptureFromPage()
+    {
+        string pageSurveyID = null;
+        string pageUserID = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        try
+        {
+            string json = Marshal.PtrToStringUTF8(GetCurrentUrl());
+            TryParseSurveyIds(json, out pageSurveyID, out pageUserID);
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("Error reading survey identifiers from the page: " + ex.Message);
+        }
+#endif
+        return CaptureSurveyIds(pageSurveyID, pageUserID);
     }
 
 
@@ -121,6 +151,56 @@ public class Config : MonoBehaviour
         return IsValidSurveyId(surveyID) && IsValidSurveyId(userID);
     }
 
+    [Serializable]
+    private class SurveyUrlParameters
+    {
+        public string surveyID;
+        public string userID;
+    }
+
+    // Reads the JSON object the WebGL bridge (MasterURL.jslib GetCurrentUrl) returns. Missing, empty, malformed or
+    // placeholder values come back as null; nothing is invented. Returns true when at least one parameter was read.
+    public static bool TryParseSurveyIds(string json, out string parsedSurveyID, out string parsedUserID)
+    {
+        parsedSurveyID = null;
+        parsedUserID = null;
+        if (string.IsNullOrWhiteSpace(json) || json == "{}")
+        {
+            return false;
+        }
+        try
+        {
+            SurveyUrlParameters parsed = JsonUtility.FromJson<SurveyUrlParameters>(json);
+            if (parsed == null)
+            {
+                return false;
+            }
+            parsedSurveyID = IsValidSurveyId(parsed.surveyID) ? parsed.surveyID : null;
+            parsedUserID = IsValidSurveyId(parsed.userID) ? parsed.userID : null;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("Survey identifiers could not be parsed from the page parameters: " + ex.Message);
+            return false;
+        }
+        return parsedSurveyID != null || parsedUserID != null;
+    }
+
+    // Log-safe form of an identifier: the real value only in test mode (Editor and Development builds); in participant
+    // builds only whether it is present and its length.
+    public static string DescribeId(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return "(none)";
+        }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        return value;
+#else
+        return IsValidSurveyId(value) ? "(present, " + value.Length + " chars)" : "(placeholder)";
+#endif
+    }
+
     // Capture-once: each identifier is set from the first valid value read during the session and is never replaced
     // afterwards (a later failed or partial read cannot turn a valid ID back into a placeholder). Values are kept
     // exactly as received. Returns true when both identifiers are valid after the call.
@@ -162,7 +242,7 @@ public class Config : MonoBehaviour
         // Test isolation: never report a test session to the survey panel. The would-be URL is logged for verification.
         Debug.Log("TEST MODE: survey redirect suppressed (status=" + status + "). Would open: " + url);
 #else
-        Debug.Log("Redirecting to survey URL: " + url);
+        Debug.Log("Redirecting to survey URL: " + SurveyCompletionEndpoint + "?surveyID=" + DescribeId(surveyID) + "&userID=" + DescribeId(userID) + "&status=" + status);
         Application.OpenURL(url);
 #endif
         return true;
