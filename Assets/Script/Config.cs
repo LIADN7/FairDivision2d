@@ -1,6 +1,7 @@
 
 using System;
 using System.Linq.Expressions;
+using System.Runtime.InteropServices;
 using UnityEngine;
 
 public class Config : MonoBehaviour
@@ -32,9 +33,12 @@ public class Config : MonoBehaviour
     void Start()
     {
         inst = this;
-
+        // Earliest checkpoint of the session: read this browser's own survey identifiers before the lobby and every
+        // round. The page URL and referrer exist from the moment the document is created (nothing in the browser fills
+        // them in later), so this read normally decides; the later checkpoints (lobby join, practice, every round, end
+        // screen, final save, redirect) only matter when the page itself changes or the first read was unusable.
+        CaptureFromPage("startup");
     }
-
 
     public bool getChetEnable() { return chatEnable; }
     public bool getSeeOtherEnable() { return seeOtherEnable; }
@@ -121,20 +125,158 @@ public class Config : MonoBehaviour
         return IsValidSurveyId(surveyID) && IsValidSurveyId(userID);
     }
 
-    // Capture-once: each identifier is set from the first valid value read during the session and is never replaced
-    // afterwards (a later failed or partial read cannot turn a valid ID back into a placeholder). Values are kept
-    // exactly as received. Returns true when both identifiers are valid after the call.
-    public bool CaptureSurveyIds(string incomingSurveyID, string incomingUserID)
+    [Serializable]
+    private class SurveyUrlParameters
     {
-        if (!IsValidSurveyId(surveyID) && IsValidSurveyId(incomingSurveyID))
+        public string surveyID;
+        public string userID;
+        public string fdSource; // set by the bridge: which document supplied the parameters (page, referrer, ...)
+    }
+
+    // Reads the JSON object the WebGL bridge (MasterURL.jslib GetCurrentUrl) returns. Missing, empty, malformed or
+    // placeholder values come back as null; nothing is invented. Returns true when at least one parameter was read.
+    public static bool TryParseSurveyIds(string json, out string parsedSurveyID, out string parsedUserID)
+    {
+        return TryParseSurveyIds(json, out parsedSurveyID, out parsedUserID, out _);
+    }
+
+    public static bool TryParseSurveyIds(string json, out string parsedSurveyID, out string parsedUserID, out string source)
+    {
+        parsedSurveyID = null;
+        parsedUserID = null;
+        source = "none";
+        if (string.IsNullOrWhiteSpace(json) || json == "{}")
         {
-            surveyID = incomingSurveyID;
+            return false;
         }
-        if (!IsValidSurveyId(userID) && IsValidSurveyId(incomingUserID))
+        try
         {
-            userID = incomingUserID;
+            SurveyUrlParameters parsed = JsonUtility.FromJson<SurveyUrlParameters>(json);
+            if (parsed == null)
+            {
+                return false;
+            }
+            parsedSurveyID = IsValidSurveyId(parsed.surveyID) ? parsed.surveyID : null;
+            parsedUserID = IsValidSurveyId(parsed.userID) ? parsed.userID : null;
+            source = string.IsNullOrEmpty(parsed.fdSource) ? "unknown" : parsed.fdSource;
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("Survey identifiers could not be parsed from the page parameters: " + ex.Message);
+            return false;
+        }
+        return parsedSurveyID != null || parsedUserID != null;
+    }
+
+    // Log-safe form of an identifier: the real value only in test mode (Editor and Development builds); in participant
+    // builds only whether it is present and its length.
+    public static string DescribeId(string value)
+    {
+        if (string.IsNullOrEmpty(value))
+        {
+            return "(none)";
+        }
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        return value;
+#else
+        return IsValidSurveyId(value) ? "(present, " + value.Length + " chars)" : "(placeholder)";
+#endif
+    }
+
+    // ---- Capture of this participant's identifiers -------------------------------------------------------------
+    // Rules (the identifiers belong to the participant whose browser this is; they are never read from, or sent to, any
+    // other Photon player):
+    //  * a valid value is never replaced - not by a placeholder, an empty value, a failed read or a different value;
+    //  * a read that disagrees with an already captured value (a different valid survey or user ID) is ignored as a
+    //    whole, so IDs of two different reads can never be mixed into one pair;
+    //  * a missing field may be filled by a later read that does not disagree with the captured one.
+    // Diagnostics (no identifier values): how many reads were made, where the pair was first completed, how many
+    // reads were ignored as conflicting.
+    public int CaptureAttempts { get; private set; }
+    public int IgnoredConflicts { get; private set; }
+    public string FirstCompleteCheckpoint { get; private set; } = "";
+    public string CompleteSource { get; private set; } = "";
+    private string lastDiagnosticKey = "";
+
+    // Returns true when both identifiers are valid after the call. Values are kept exactly as received.
+    public bool CaptureSurveyIds(string incomingSurveyID, string incomingUserID, string checkpoint = "unspecified", string source = "unspecified")
+    {
+        CaptureAttempts++;
+        bool incomingSurveyValid = IsValidSurveyId(incomingSurveyID);
+        bool incomingUserValid = IsValidSurveyId(incomingUserID);
+        bool wasComplete = HasSurveyIds();
+        bool conflict = (incomingSurveyValid && IsValidSurveyId(surveyID) && incomingSurveyID != surveyID)
+            || (incomingUserValid && IsValidSurveyId(userID) && incomingUserID != userID);
+        string outcome;
+        if (conflict)
+        {
+            IgnoredConflicts++;
+            outcome = "ignored-conflict";
+        }
+        else
+        {
+            if (incomingSurveyValid && !IsValidSurveyId(surveyID))
+            {
+                surveyID = incomingSurveyID;
+            }
+            if (incomingUserValid && !IsValidSurveyId(userID))
+            {
+                userID = incomingUserID;
+            }
+            outcome = wasComplete ? "kept" : HasSurveyIds() ? "captured" : (incomingSurveyValid || incomingUserValid) ? "partial" : "missing";
+        }
+        if (!wasComplete && HasSurveyIds())
+        {
+            FirstCompleteCheckpoint = checkpoint;
+            CompleteSource = source;
+        }
+        string key = checkpoint + "|" + outcome;
+        if (key != lastDiagnosticKey) // the two Player objects of a client repeat the same checkpoint: log it once
+        {
+            lastDiagnosticKey = key;
+            Debug.Log("IDENTITY: checkpoint=" + checkpoint + " source=" + source + " read=" + Describe(incomingSurveyValid, incomingUserValid)
+                + " outcome=" + outcome + " held=" + Describe(IsValidSurveyId(surveyID), IsValidSurveyId(userID))
+                + " reads=" + CaptureAttempts + " ignored=" + IgnoredConflicts
+                + (FirstCompleteCheckpoint.Length > 0 ? " completedAt=" + FirstCompleteCheckpoint : "") + " instance=" + GetInstanceID());
         }
         return HasSurveyIds();
+    }
+
+    private static string Describe(bool surveyValid, bool userValid)
+    {
+        return "survey:" + (surveyValid ? "valid" : "none") + "/user:" + (userValid ? "valid" : "none");
+    }
+
+    // Capture from the bridge's JSON (also the entry point for tests that feed scripted page states).
+    public bool CaptureFromJson(string json, string checkpoint)
+    {
+        TryParseSurveyIds(json, out string pageSurveyID, out string pageUserID, out string source);
+        return CaptureSurveyIds(pageSurveyID, pageUserID, checkpoint, source);
+    }
+
+#if UNITY_WEBGL && !UNITY_EDITOR
+    [DllImport("__Internal")]
+    private static extern System.IntPtr GetCurrentUrl();
+#endif
+
+    // Reads the survey identifiers from this client's own page (MasterURL.jslib GetCurrentUrl: the game URL, or the
+    // embedding / opening page's URL) at a named checkpoint and keeps them with the rules above. Outside WebGL there is
+    // no page URL: nothing is read and nothing is invented. The reads are event-driven (a few per session, none after
+    // the redirect starts) - there is no polling. Returns true when both identifiers are valid afterwards.
+    public bool CaptureFromPage(string checkpoint = "unspecified")
+    {
+        string json = null;
+#if UNITY_WEBGL && !UNITY_EDITOR
+        try
+        {
+            json = Marshal.PtrToStringUTF8(GetCurrentUrl());
+        }
+        catch (Exception ex)
+        {
+            Debug.LogError("Error reading survey identifiers from the page: " + ex.Message);
+        }
+#endif
+        return CaptureFromJson(json, checkpoint);
     }
 
     // Completion URL expected by the survey panel: surveyID, userID and status only (the panel accepts no winnings
@@ -146,12 +288,37 @@ public class Config : MonoBehaviour
             + "&userID=" + Uri.EscapeDataString(userID ?? "") + "&status=" + status;
     }
 
+#if UNITY_WEBGL && !UNITY_EDITOR && DEVELOPMENT_BUILD
+    [DllImport("__Internal")]
+    private static extern System.IntPtr FD_GetRedirectProbe();
+#endif
+
+    // TEST MODE ONLY (compiled out of Release): when the test page sets window.__fdRedirectProbe to a local
+    // http://127.0.0.1 URL, the end screen's return button really calls Application.OpenURL, but towards that local
+    // probe and never towards the survey panel, so the browser's navigation behaviour (user gesture, pop-up blocking,
+    // iframe) can be checked with the exact query the panel would receive. Off unless the test page asks for it.
+    public static bool RedirectProbeActive
+    {
+        get
+        {
+#if UNITY_WEBGL && !UNITY_EDITOR && DEVELOPMENT_BUILD
+            return !string.IsNullOrEmpty(Marshal.PtrToStringUTF8(FD_GetRedirectProbe()));
+#else
+            return false;
+#endif
+        }
+    }
+
     // Opens the survey completion page. The winnings argument is kept for existing callers only: the reward is
     // calculated, shown and saved exactly as before, but it is no longer sent in the URL. Returns false, and opens
     // nothing, when the session has no valid survey identifiers (placeholders are never reported to the panel).
     public bool RedirectToSurvey(float winnings = 0f, bool isFinish = true)
     {
         string status = isFinish ? "finish" : "filterout";
+        if (!HasSurveyIds())
+        {
+            CaptureFromPage("redirect"); // last moment: a page that only now carries the IDs still counts
+        }
         if (!HasSurveyIds())
         {
             Debug.LogWarning("Survey redirect not sent: the game URL carried no valid survey identifiers (status=" + status + ").");
@@ -161,8 +328,16 @@ public class Config : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
         // Test isolation: never report a test session to the survey panel. The would-be URL is logged for verification.
         Debug.Log("TEST MODE: survey redirect suppressed (status=" + status + "). Would open: " + url);
+#if UNITY_WEBGL && !UNITY_EDITOR
+        string probe = Marshal.PtrToStringUTF8(FD_GetRedirectProbe());
+        if (!string.IsNullOrEmpty(probe))
+        {
+            Debug.Log("TEST MODE: opening the local redirect probe instead (same query).");
+            Application.OpenURL(probe + url.Substring(url.IndexOf('?')));
+        }
+#endif
 #else
-        Debug.Log("Redirecting to survey URL: " + url);
+        Debug.Log("Redirecting to survey URL: " + SurveyCompletionEndpoint + "?surveyID=" + DescribeId(surveyID) + "&userID=" + DescribeId(userID) + "&status=" + status);
         Application.OpenURL(url);
 #endif
         return true;

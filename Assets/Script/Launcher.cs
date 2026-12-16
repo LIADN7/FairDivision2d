@@ -155,6 +155,10 @@ public class Launcher : MonoBehaviourPunCallbacks
         int previousPracticeKeys = PointOfStateAITutorial.ResetKeyCounter();
         int previousResults = RandArrays.inst != null ? RandArrays.inst.Clear() : 0;
         ExperimentRun.BeginNewExperiment(); // Cloud Save batch: the next room provides a new shared run ID
+        if (Config.inst != null)
+        {
+            Config.inst.CaptureFromPage("lobby-join"); // survey identifiers: checkpoint before practice (capture-once)
+        }
         Debug.Log("SESSION-RESET: new experiment; cell key counter " + previousKeys + " -> 0, practice key counter "
             + previousPracticeKeys + " -> 0, results cleared " + previousResults);
     }

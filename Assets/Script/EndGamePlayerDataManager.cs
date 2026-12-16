@@ -58,6 +58,10 @@ public class EndGamePlayerDataManager : MonoBehaviour
         {
             returnToSurveyButton.gameObject.SetActive(false);
         }
+        if (Config.inst != null)
+        {
+            Config.inst.CaptureFromPage("end-screen"); // survey identifiers: checkpoint before the final flow (capture-once)
+        }
         LoadPlayerData();
     }
 
@@ -140,6 +144,10 @@ public class EndGamePlayerDataManager : MonoBehaviour
             submit.interactable = false; // existing disabled look while saving
         }
         SetSaveStatus(savingRTL, saveStatusColor);
+        if (Config.inst != null)
+        {
+            Config.inst.CaptureFromPage("final-save"); // before the final record is built: it carries the survey IDs
+        }
 
         bool saved = false;
         try
@@ -188,6 +196,10 @@ public class EndGamePlayerDataManager : MonoBehaviour
             submit.gameObject.SetActive(false);
         }
         string status = savedRTL;
+        if (Config.inst != null && !Config.inst.HasSurveyIds())
+        {
+            Config.inst.CaptureFromPage("save-confirmed"); // last chance before the return button is decided
+        }
         bool hasSurveyIds = Config.inst != null && Config.inst.HasSurveyIds();
         if (!hasSurveyIds)
         {
@@ -205,9 +217,18 @@ public class EndGamePlayerDataManager : MonoBehaviour
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
             // Test mode never reports to the survey panel (Config.RedirectToSurvey is suppressed): shown as unavailable.
             // The suppressed redirect still logs the would-be completion URL once, for verification.
-            returnToSurveyButton.interactable = false;
-            status += "\n" + returnUnavailableTestRTL;
-            Config.inst.RedirectToSurvey(PlayerData.inst != null ? PlayerData.inst.GetNormalizeWinning() : 0f);
+            if (Config.RedirectProbeActive)
+            {
+                // Test page asked for the local redirect probe: the button stays usable, so that a real click (a user
+                // gesture) exercises the browser's navigation path; the probe is local, never the survey panel.
+                returnToSurveyButton.interactable = true;
+            }
+            else
+            {
+                returnToSurveyButton.interactable = false;
+                status += "\n" + returnUnavailableTestRTL;
+                Config.inst.RedirectToSurvey(PlayerData.inst != null ? PlayerData.inst.GetNormalizeWinning() : 0f);
+            }
 #endif
         }
         SetSaveStatus(status, saveSucceededColor);
