@@ -240,8 +240,10 @@ public class PlayerData : MonoBehaviour
     {
         return new PlayerDataModel
         {
-            SurveyID = string.IsNullOrEmpty(this.SurveyID) ? Config.inst?.surveyID : this.SurveyID,
-            UserID = string.IsNullOrEmpty(this.UserID) ? Config.inst?.userID : this.UserID,
+            // The participant's own identifiers live in Config (capture-once). A copy kept here (set each round) can still
+            // be a placeholder when the IDs were only captured later, so Config wins unless this copy is a valid ID.
+            SurveyID = Config.IsValidSurveyId(this.SurveyID) || Config.inst == null ? this.SurveyID : Config.inst.surveyID,
+            UserID = Config.IsValidSurveyId(this.UserID) || Config.inst == null ? this.UserID : Config.inst.userID,
             Name = this.Name,
             Email = this.Email,
             PhoneNumber = this.PhoneNumber,

@@ -91,6 +91,60 @@ public static class SurveyIdentitySelfTest
             // 7. Valid ids: the redirect is accepted (suppressed in the Editor test mode, so nothing is opened).
             Check("redirect: accepted with valid ids", a.RedirectToSurvey(0f) == true);
 
+            // 9. Timing scenarios (the bridge JSON is fed read by read, as the checkpoints would see the page).
+            const string both = "{\"surveyID\":\"T_SURVEY\",\"userID\":\"T_USER\",\"fdSource\":\"page\"}";
+            const string none = "{\"fdSource\":\"referrer-without-ids\"}";
+            Config t = NewConfig(); // A: both available immediately
+            Check("A immediate: captured at the first checkpoint", t.CaptureFromJson(both, "startup") && t.FirstCompleteCheckpoint == "startup" && t.CompleteSource == "page" && t.CaptureAttempts == 1);
+            t = NewConfig(); // B: unavailable first, available later (temporary failure, or a page that changed)
+            Check("B delayed: first read missing", !t.CaptureFromJson(none, "startup") && !t.HasSurveyIds());
+            Check("B delayed: later read captures", !t.CaptureFromJson("{}", "lobby-join") && t.CaptureFromJson(both, "round-1") && t.FirstCompleteCheckpoint == "round-1" && t.surveyID == "T_SURVEY" && t.userID == "T_USER" && t.CaptureAttempts == 3);
+            t = NewConfig(); // C: only surveyID first
+            Check("C survey first, user later", !t.CaptureFromJson("{\"surveyID\":\"T_SURVEY\"}", "startup") && t.CaptureFromJson(both, "practice") && t.userID == "T_USER" && t.FirstCompleteCheckpoint == "practice");
+            t = NewConfig(); // D: only userID first
+            Check("D user first, survey later", !t.CaptureFromJson("{\"userID\":\"T_USER\"}", "startup") && t.CaptureFromJson(both, "round-2") && t.surveyID == "T_SURVEY");
+            t = NewConfig(); // E: permanently absent
+            for (int i = 0; i < 8; i++) { t.CaptureFromJson(i % 2 == 0 ? "{}" : none, "checkpoint-" + i); }
+            Check("E permanent absence: nothing captured, no placeholder accepted", !t.HasSurveyIds() && t.surveyID == Config.DefaultSurveyID && t.userID == Config.DefaultUserID && t.CaptureAttempts == 8);
+            Check("E permanent absence: redirect refused", t.RedirectToSurvey() == false && t.FirstCompleteCheckpoint == "");
+            t = NewConfig(); // F: valid, then failed reads
+            t.CaptureFromJson(both, "startup");
+            t.CaptureFromJson("{}", "round-1"); t.CaptureFromJson(null, "round-2"); t.CaptureFromJson("{broken", "round-3"); t.CaptureFromJson(none, "round-4");
+            Check("F valid then failed reads: pair kept", t.HasSurveyIds() && t.surveyID == "T_SURVEY" && t.userID == "T_USER" && t.FirstCompleteCheckpoint == "startup");
+            // G: valid, then default / conflicting values
+            t.CaptureFromJson("{\"surveyID\":\"" + Config.DefaultSurveyID + "\",\"userID\":\"" + Config.DefaultUserID + "\"}", "round-5");
+            Check("G placeholders never overwrite", t.surveyID == "T_SURVEY" && t.userID == "T_USER" && t.IgnoredConflicts == 0);
+            t.CaptureFromJson("{\"surveyID\":\"OTHER_S\",\"userID\":\"OTHER_U\"}", "round-6");
+            t.CaptureFromJson("{\"surveyID\":\"T_SURVEY\",\"userID\":\"OTHER_U\"}", "end-screen"); // half-matching read: whole read ignored
+            Check("G conflicting values ignored (also a half-matching read)", t.surveyID == "T_SURVEY" && t.userID == "T_USER" && t.IgnoredConflicts == 2);
+            Check("G redirect URL still the first pair", t.BuildSurveyRedirectUrl() == Endpoint + "?surveyID=T_SURVEY&userID=T_USER&status=finish");
+            t = NewConfig(); // never mix two different reads into one pair
+            t.CaptureFromJson("{\"surveyID\":\"P1_SURVEY\"}", "startup");
+            t.CaptureFromJson("{\"surveyID\":\"P2_SURVEY\",\"userID\":\"P2_USER\"}", "round-1");
+            Check("no mixing: a read that contradicts the held survey ID is ignored entirely", t.surveyID == "P1_SURVEY" && t.userID == Config.DefaultUserID && !t.HasSurveyIds());
+            t = NewConfig(); // special characters through the bridge JSON
+            t.CaptureFromJson("{\"surveyID\":\"S 1&x=y/\\u00e4\",\"userID\":\"u+1#?%\",\"fdSource\":\"referrer\"}", "startup");
+            Check("special characters kept, source recorded", t.surveyID == "S 1&x=y/\u00e4" && t.userID == "u+1#?%" && t.CompleteSource == "referrer");
+
+            // 10. The record copy kept by PlayerData never shows a placeholder when Config holds the participant's IDs.
+            Config previousInst = Config.inst;
+            try
+            {
+                Config.inst = a; // a holds TEST_SURVEY_A / TEST_USER_A
+                var pdGo = new GameObject("SurveyIdentitySelfTest_PlayerData") { hideFlags = HideFlags.HideAndDontSave };
+                objects.Add(pdGo);
+                PlayerData pd = pdGo.AddComponent<PlayerData>();
+                pd.SurveyID = Config.DefaultSurveyID; pd.UserID = Config.DefaultUserID; // copy taken before the IDs were captured
+                string json = pd.ToJson();
+                Check("PlayerData record falls back to Config", json.Contains("TEST_SURVEY_A") && json.Contains("TEST_USER_A") && !json.Contains(Config.DefaultSurveyID));
+                pd.SurveyID = "OWN_COPY_S"; pd.UserID = "OWN_COPY_U";
+                Check("PlayerData keeps its own valid copy", pd.ToJson().Contains("OWN_COPY_S"));
+            }
+            finally
+            {
+                Config.inst = previousInst;
+            }
+
             // 8. Nothing invented: placeholders and empty values are never valid identifiers.
             Check("no fabricated defaults: placeholders invalid", !Config.IsValidSurveyId(Config.DefaultSurveyID) && !Config.IsValidSurveyId(Config.DefaultUserID) && !Config.IsValidSurveyId("") && !Config.IsValidSurveyId(null));
         }

@@ -5,8 +5,11 @@ Runs the library function unchanged in Chromium in four embedding situations tha
 "no-referrer-when-downgrade"), the browser default that trims a cross-site referrer to its origin, and no referrer.
 Needs: pip install playwright, and a Chromium (CHROME env var = executable path; default: Playwright's own).
   python tools/webgl_test/check_survey_bridge_browser.py Assets/Plugins/MasterURL.jslib "surveyID=S_A&userID=U_A"
-Expected: the first two situations return both identifiers, the last two return {} (the game then keeps placeholders
-and shows the missing-identifiers end screen: hosting must deliver the IDs, see PROJECT_CONTEXT section 17).
+Also: the game opened as a top-level pop-out / new tab from the host page (document.referrer carries the host URL), and a
+game URL that only later carries the IDs (history.replaceState, then a second read: what the game's later checkpoints see).
+Expected: the "full referrer" situations and the direct query return both identifiers (fdSource tells where from), the
+trimmed / suppressed ones return no identifiers (the game then keeps placeholders and shows the missing-identifiers end
+screen: hosting must deliver the IDs, see PROJECT_CONTEXT section 17).
 Local 127.0.0.1 servers only; nothing leaves the machine.
 """
 import os
@@ -18,7 +21,7 @@ JSLIB = open(sys.argv[1], encoding="utf-8").read()
 SHIM = ("var LibraryManager={library:null};function mergeInto(a,b){LibraryManager.library=b;}"
         "var _heap={};function lengthBytesUTF8(s){return s.length}function _malloc(n){return 0}"
         "function stringToUTF8(s,b,l){window.__result=s}\n" + JSLIB +
-        "\nLibraryManager.library.GetCurrentUrl();")
+        "\nwindow.__fn=function(){LibraryManager.library.GetCurrentUrl();return window.__result};window.__fn();")
 
 class H(http.server.BaseHTTPRequestHandler):
     policy = None
@@ -28,7 +31,11 @@ class H(http.server.BaseHTTPRequestHandler):
         if path == "/game.js":
             self.send_response(200); self.send_header("Content-Type","text/javascript"); self.end_headers(); self.wfile.write(SHIM.encode()); return
         self.send_response(200); self.send_header("Content-Type","text/html")
-        if path == "/page":
+        if path == "/popout":
+            if self.server.policy: self.send_header("Referrer-Policy", self.server.policy)
+            self.end_headers()
+            self.wfile.write(b"<a id=l target=_blank href='http://127.0.0.1:%d/game'>open</a>" % self.server.game_port)
+        elif path == "/page":
             if self.server.policy: self.send_header("Referrer-Policy", self.server.policy)
             self.end_headers()
             self.wfile.write(b"<iframe id=f src='http://127.0.0.1:%d/game'></iframe>" % self.server.game_port)
@@ -50,8 +57,23 @@ cases = [
   ("iframe, browser default (strict-origin-when-cross-origin)", "http://127.0.0.1:9103/page?"+QS),
   ("iframe, no-referrer", "http://127.0.0.1:9104/page?"+QS),
 ]
+popouts = [
+  ("pop-out from page, itch policy", "http://127.0.0.1:9102/popout?"+QS),
+  ("pop-out from page, browser default", "http://127.0.0.1:9103/popout?"+QS),
+]
 with sync_playwright() as p:
     b = p.chromium.launch(executable_path=os.environ.get('CHROME') or None)
+    for name, url in popouts:
+        ctx = b.new_context(); pg = ctx.new_page(); pg.goto(url)
+        with ctx.expect_page() as info:
+            pg.click("#l")
+        np_ = info.value; np_.wait_for_load_state(); np_.wait_for_timeout(400)
+        print(f"{name:60s} -> {np_.evaluate('window.__result')}")
+    # a game URL that only later carries the IDs: first read (startup) and second read (a later checkpoint)
+    pg = b.new_context().new_page(); pg.goto("http://127.0.0.1:9101/game"); pg.wait_for_timeout(300)
+    first = pg.evaluate("window.__fn()")
+    pg.evaluate("history.replaceState(null,'','/game?"+QS+"')")
+    print(f"{'later availability: first read / second read':60s} -> {first} / {pg.evaluate('window.__fn()')}")
     for name, url in cases:
         pg = b.new_context().new_page()
         pg.goto(url); pg.wait_for_timeout(600)

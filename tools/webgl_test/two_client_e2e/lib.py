@@ -8,10 +8,17 @@ ARGS = ["--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-
 
 class Client:
     """One independent browser (own process, own profile/context = own storage = own Unity anonymous identity)."""
-    def __init__(self, pw, name, url, w=960, h=600):
+    def __init__(self, pw, name, url, w=960, h=600, probe=None, block_popups=False):
         self.name, self.url, self.w, self.h = name, url, w, h
-        self.browser = pw.chromium.launch(executable_path=CHROME, args=ARGS)
+        # Playwright disables Chromium's pop-up blocker by default; block_popups=True keeps it ON (as in a participant's browser)
+        self.browser = pw.chromium.launch(executable_path=CHROME, args=ARGS, ignore_default_args=(['--disable-popup-blocking'] if block_popups else None))
         self.ctx = self.browser.new_context(viewport={"width": w, "height": h})
+        if probe:  # test-only: makes the Development build call Application.OpenURL towards this local probe (never the survey panel)
+            self.ctx.add_init_script("window.__fdRedirectProbe=" + repr(probe) + ";")
+            # logs the user-activation state at the moment the game calls window.open, and whether the browser returned a window
+            self.ctx.add_init_script("(function(){var o=window.open;window.open=function(){var a=navigator.userActivation;try{console.log('FDTEST window.open active='+(a&&a.isActive)+' hasBeenActive='+(a&&a.hasBeenActive));}catch(e){}var w=o.apply(this,arguments);try{console.log('FDTEST window.open result='+(w?'window':'null (blocked)'));}catch(e){}return w;};})();")
+        self.popups = []; self.page = None
+        self.ctx.on("page", lambda pg: self.popups.append(pg) if pg != self.page else None)
         self.page = self.ctx.new_page()
         self.page.on("pageerror", lambda e: print(f"[{name}] PAGEERROR {str(e)[:200]}"))
     def open(self): self.page.goto(self.url)

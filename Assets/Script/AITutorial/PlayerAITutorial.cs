@@ -77,6 +77,10 @@ public class PlayerAITutorial : MonoBehaviourPunCallbacks
 
         view = GetComponent<PhotonView>();
         inst = this;
+        if (Config.inst != null)
+        {
+            Config.inst.CaptureFromPage("practice"); // survey identifiers: checkpoint before the real rounds (capture-once)
+        }
         string palyerId = PhotonNetwork.IsMasterClient ? "Player 1" : "Player 2";
         this.myPlayerNum = PhotonNetwork.IsMasterClient ? 1 : 2;
         PCPlayerAITutorial.inst.pcPlayerNum = PhotonNetwork.IsMasterClient ? 2 : 1;
@@ -130,7 +134,7 @@ public class PlayerAITutorial : MonoBehaviourPunCallbacks
     // re-enabling the call can never overwrite a captured identifier with a placeholder (it used to).
     private void SetDataFromURL()
     {
-        Config.inst.CaptureFromPage();
+        Config.inst.CaptureFromPage("practice-init");
         this.gameDatabase.userID = Config.inst.userID;
         this.gameDatabase.surveyID = Config.inst.surveyID;
     }

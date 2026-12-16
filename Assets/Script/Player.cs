@@ -132,7 +132,7 @@ public class Player : MonoBehaviourPunCallbacks
     // reads its own URL; the IDs are never sent over the network, so the two players stay independent.
     private void SetDataFromURL()
     {
-        bool valid = Config.inst.CaptureFromPage();
+        bool valid = Config.inst.CaptureFromPage("round-" + (Config.inst.getRoundNumber() + 1));
         Debug.Log("surveyID= " + Config.DescribeId(Config.inst.surveyID) + " , userID= " + Config.DescribeId(Config.inst.userID)
             + (valid ? "" : " (missing or placeholder survey identifiers - flagged for manual review)"));
         this.gameDatabase.userID = Config.inst.userID;

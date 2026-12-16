@@ -81,3 +81,15 @@ def readback(c, runid, name):
             open(os.path.join(os.environ.get("E2E_OUT", os.path.join(HERE, "out")), f"readback_{name}.json"), "w", encoding="utf-8").write(doc)
             return True
     return False
+
+
+def ident(c, n=40):
+    """The game's value-free IDENTITY diagnostic lines (checkpoint, source, outcome) seen by this client."""
+    return [l[11:23] + l[l.find("IDENTITY"):][:230] for l in c.console() if "IDENTITY:" in l][-n:]
+
+
+def set_ids(c, query):
+    """Test-only: change the query of the document the game reads (its own page URL: the top-level page, or the game iframe),
+    e.g. set_ids(c, "?surveyID=S&userID=U") or set_ids(c, "") - simulates a page whose IDs appear or vanish after startup."""
+    f = c.frame()
+    f.evaluate("q => history.replaceState(null, '', location.pathname + q)", query)

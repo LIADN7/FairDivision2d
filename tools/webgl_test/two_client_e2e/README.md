@@ -15,5 +15,11 @@ change needs the constants in `auto.py` / `session.py` adjusted. Nothing here ta
 - `embed_server.py <port> [policy]` - local stand-in for an itch.io host: embeds the game in a cross-origin iframe
   without forwarding the query; the Referrer-Policy decides whether the game can read the IDs.
 
+- `probe_server.py <port> <log>` - local redirect probe (127.0.0.1 only). `Client(..., probe="http://127.0.0.1:<port>/probe")`
+  makes the Development build's end-screen button call `Application.OpenURL` towards it instead of the survey panel
+  (`Config.RedirectProbeActive`, compiled out of Release); `block_popups=True` keeps Chromium's pop-up blocker ON.
+- `session.ident(c)` / `session.set_ids(c, query)` - read the game's value-free `IDENTITY:` lines; change the query of the
+  page the game reads (IDs appearing / vanishing / conflicting after startup).
+
 Requirements: `pip install playwright pillow`; set `CHROME` to a Chromium executable (or run `playwright install chromium`).
 Outputs go to `$E2E_OUT` (default `./out`, not committed).
