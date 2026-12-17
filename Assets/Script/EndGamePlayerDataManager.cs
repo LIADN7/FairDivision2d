@@ -37,6 +37,7 @@ public class EndGamePlayerDataManager : MonoBehaviour
     private const string saveIncompleteRTL = "חסרים נתונים מאחד הסבבים ולא ניתן להשלים את השמירה. אנא פנו לצוות המחקר.";
     // Final readiness batch: shown after a confirmed save when the game URL carried no valid survey identifiers. The
     // return button then stays hidden, so placeholder IDs are never reported to the survey panel.
+    private const string regularPlayEndRTL = "המשחק הסתיים כמשחק רגיל, ללא שיוך לסקר וללא מעבר חזרה אליו.";
     private const string surveyIdsMissingRTL = "לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private const string returnUnavailableTestRTL = "מצב בדיקה: המעבר לסקר אינו זמין.";
@@ -209,7 +210,7 @@ public class EndGamePlayerDataManager : MonoBehaviour
             {
                 returnToSurveyButton.gameObject.SetActive(false);
             }
-            status += "\n" + surveyIdsMissingRTL;
+            status += "\n" + (Config.inst != null && Config.inst.RegularPlayChosen ? regularPlayEndRTL : surveyIdsMissingRTL);
         }
         else if (returnToSurveyButton != null)
         {

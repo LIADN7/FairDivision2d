@@ -132,6 +132,23 @@ The owner approved the visual direction and asked for example labels and shorter
 | `האחוז על כל חלק הוא שוויו עבורכם.` | Step 1 P1 / P2, last line | Shorter form of `האחוז שמוצג על כל חלק הוא השווי שלו עבורכם.`. The role sentences (1-2-1) are unchanged |
 | Help sentences | Help, both scenes | Unchanged (approved) |
 
+## Identity entry check (2026-12-17, `feat/identity-entry-gate`) — new participant-facing texts, owner approval needed
+
+Shown only when the survey identifiers are missing after the bounded entry recovery (never to identified survey participants). Hebrew, one single-line TMP object per sentence (right-to-left TMP reverses a whole string, so wrapped lines would scramble).
+
+| Text (logical order) | Where | Note |
+|---|---|---|
+| `לא התקבלו פרטי השתתפות בסקר` | Dialog title | Not an error wording; no fatal tone |
+| `אם הגעתם מהסקר, פתחו שוב את המשחק דרך הקישור האישי שקיבלתם.` | Dialog line 1 | For survey participants |
+| `אם אתם מבקרים עצמאיים, אפשר להמשיך ולשחק את המשחק המלא.` | Dialog line 2 | For independent visitors |
+| `במשחק רגיל אין שיוך לסקר ואין מעבר חזרה אליו.` | Dialog line 3 | Does not promise survey-based payment |
+| `המשך למשחק רגיל` | Primary button | Wording given by the owner |
+| `בדיקה חוזרת של פרטי ההשתתפות` | Secondary button | Wording given by the owner |
+| `עדיין לא התקבלו פרטי השתתפות.` | Shown under the text after a failed retry | |
+| `המשחק הסתיים כמשחק רגיל, ללא שיוך לסקר וללא מעבר חזרה אליו.` | End screen status line of a regular-play session (replaces `לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.` only in that case) | The old line stays for the (now unreachable in Release) case of missing IDs without a decision |
+
+**Open wording question (not changed here):** the static EndGameFlow texts (`לחצו על "שלח" כדי לסיים את המשחק ולקבל את התגמול שלכם.` and the reward card `התגמול שלכם … ₪`) are the same for a regular-play visitor. They were not touched because reward display and calculation are research logic; the owner should decide whether a visitor should see them.
+
 ## Deferred wording proposals (owner approval needed — not implemented)
 
 | # | Before | Proposed | Reason |

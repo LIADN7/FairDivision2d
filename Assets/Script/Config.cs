@@ -198,10 +198,46 @@ public class Config : MonoBehaviour
     public string CompleteSource { get; private set; } = "";
     private string lastDiagnosticKey = "";
 
+    // Entry identity check (IdentityEntryGate): a visitor without survey identifiers may choose "regular play" and then
+    // plays the same complete game. The choice is made once per page session, before any room is joined, and it freezes
+    // the participant status: later reads of the page (round checkpoints, redirect) are ignored, so a visitor is never
+    // silently turned into an identified survey participant halfway through the experiment, and nothing is invented or
+    // substituted - the records keep the placeholders exactly as before.
+    public bool RegularPlayChosen { get; private set; }
+
+    // Only possible while the identifiers are incomplete; a complete pair is never overridden. Returns whether the
+    // session is now in regular play.
+    public bool ChooseRegularPlay()
+    {
+        if (HasSurveyIds())
+        {
+            return false;
+        }
+        if (!RegularPlayChosen)
+        {
+            RegularPlayChosen = true;
+            Debug.Log("IDENTITY: regular play chosen at entry; held=" + Describe(IsValidSurveyId(surveyID), IsValidSurveyId(userID))
+                + " - the participant status stays fixed for this session");
+        }
+        return true;
+    }
+
     // Returns true when both identifiers are valid after the call. Values are kept exactly as received.
     public bool CaptureSurveyIds(string incomingSurveyID, string incomingUserID, string checkpoint = "unspecified", string source = "unspecified")
     {
         CaptureAttempts++;
+        if (RegularPlayChosen)
+        {
+            // Status is frozen once the visitor chose regular play (see ChooseRegularPlay).
+            string frozenKey = checkpoint + "|frozen";
+            if (frozenKey != lastDiagnosticKey)
+            {
+                lastDiagnosticKey = frozenKey;
+                Debug.Log("IDENTITY: checkpoint=" + checkpoint + " read ignored (regular play chosen) held="
+                    + Describe(IsValidSurveyId(surveyID), IsValidSurveyId(userID)));
+            }
+            return HasSurveyIds();
+        }
         bool incomingSurveyValid = IsValidSurveyId(incomingSurveyID);
         bool incomingUserValid = IsValidSurveyId(incomingUserID);
         bool wasComplete = HasSurveyIds();
@@ -263,9 +299,18 @@ public class Config : MonoBehaviour
     // embedding / opening page's URL) at a named checkpoint and keeps them with the rules above. Outside WebGL there is
     // no page URL: nothing is read and nothing is invented. The reads are event-driven (a few per session, none after
     // the redirect starts) - there is no polling. Returns true when both identifiers are valid afterwards.
+#if UNITY_EDITOR
+    // Editor workflow only (compiled out of every player): the Editor has no page URL, so Play Mode and tests can feed
+    // the bridge's JSON here, e.g. {"surveyID":"TEST_s","userID":"TEST_u","fdSource":"page"}, to simulate IDs arriving.
+    public static string EditorPageJsonOverride;
+#endif
+
     public bool CaptureFromPage(string checkpoint = "unspecified")
     {
         string json = null;
+#if UNITY_EDITOR
+        json = EditorPageJsonOverride; // Editor only: a scripted page state ({"surveyID":..,"userID":..}); null = no page
+#endif
 #if UNITY_WEBGL && !UNITY_EDITOR
         try
         {
@@ -315,6 +360,11 @@ public class Config : MonoBehaviour
     public bool RedirectToSurvey(float winnings = 0f, bool isFinish = true)
     {
         string status = isFinish ? "finish" : "filterout";
+        if (RegularPlayChosen)
+        {
+            Debug.Log("Survey redirect not sent: regular play (no survey participation).");
+            return false;
+        }
         if (!HasSurveyIds())
         {
             CaptureFromPage("redirect"); // last moment: a page that only now carries the IDs still counts
