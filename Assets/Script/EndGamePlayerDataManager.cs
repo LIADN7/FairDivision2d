@@ -38,6 +38,11 @@ public class EndGamePlayerDataManager : MonoBehaviour
     // Final readiness batch: shown after a confirmed save when the game URL carried no valid survey identifiers. The
     // return button then stays hidden, so placeholder IDs are never reported to the survey panel.
     private const string regularPlayEndRTL = "המשחק הסתיים כמשחק רגיל, ללא שיוך לסקר וללא מעבר חזרה אליו.";
+    // Regular play (independent visitor, chose it at the entry check): the same screen and the same numbers, with neutral
+    // result wording instead of the research payment wording. Survey participants keep the original texts untouched.
+    private const string regularRewardTitleRTL = "התוצאה שלכם";
+    private const string regularRewardInfoRTL = "התוצאה חושבה לפי סבב אחד שנבחר באקראי.";
+    private const string regularRoundLineFormatRTL = "סבב {0} נבחר לחישוב התוצאה.";
     private const string surveyIdsMissingRTL = "לא התקבלו פרטי הזיהוי מהסקר, ולכן לא ניתן לחזור לסקר מכאן. אנא פנו לצוות המחקר.";
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private const string returnUnavailableTestRTL = "מצב בדיקה: המעבר לסקר אינו זמין.";
@@ -64,6 +69,45 @@ public class EndGamePlayerDataManager : MonoBehaviour
             Config.inst.CaptureFromPage("end-screen"); // survey identifiers: checkpoint before the final flow (capture-once)
         }
         LoadPlayerData();
+        ApplyRegularPlayWording();
+    }
+
+    // Display only. True when the participant chose regular play at the entry check (Config.RegularPlayChosen is set
+    // only when the survey identifiers are incomplete, so an identified survey participant can never be here).
+    private static bool IsRegularPlay()
+    {
+        return Config.inst != null && Config.inst.RegularPlayChosen;
+    }
+
+    // The static scene texts are found by object name (no scene edit): the card title and the four-line instruction.
+    // Calculations, stored values and the displayed amount are not touched.
+    private void ApplyRegularPlayWording()
+    {
+        if (!IsRegularPlay())
+        {
+            return;
+        }
+        foreach (TMP_Text text in FindObjectsByType<TMP_Text>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            if (text.gameObject.name == "RewardTitleRTL")
+            {
+                text.text = regularRewardTitleRTL;
+            }
+            else if (text.gameObject.name == "Explation")
+            {
+                // Drop only the line that promises the payment ("ולקבל את התגמול שלכם."); the other lines stay verbatim.
+                string[] lines = text.text.Split('\n');
+                System.Collections.Generic.List<string> kept = new System.Collections.Generic.List<string>();
+                foreach (string line in lines)
+                {
+                    if (!line.Contains("התגמול"))
+                    {
+                        kept.Add(line);
+                    }
+                }
+                text.text = string.Join("\n", kept);
+            }
+        }
     }
 
     private void LoadPlayerData()
@@ -97,10 +141,11 @@ public class EndGamePlayerDataManager : MonoBehaviour
         }
         if (rewardInfoRTL != null)
         {
-            string info = "התגמול חושב לפי סבב אחד שנבחר באקראי.";
+            bool regular = IsRegularPlay();
+            string info = regular ? regularRewardInfoRTL : "התגמול חושב לפי סבב אחד שנבחר באקראי.";
             // roundIndex is the 0-based RandArrays index drawn by the master (0-5 = real rounds 1-6; practice is never added).
             bool roundIsKnown = RandArrays.inst != null && roundIndex >= 0 && roundIndex < RandArrays.inst.GetSize();
-            string roundLine = "סבב " + (roundIndex + 1) + " נבחר לחישוב התגמול.";
+            string roundLine = regular ? string.Format(regularRoundLineFormatRTL, roundIndex + 1) : "סבב " + (roundIndex + 1) + " נבחר לחישוב התגמול.";
             if (selectedRoundRTL != null)
             {
                 selectedRoundRTL.text = roundIsKnown ? Manager.PrepareRtlNote(roundLine) : "";

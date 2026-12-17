@@ -13,7 +13,7 @@ using UnityEngine.UI;
 //    Config.CaptureFromPage) a small Hebrew dialog explains the two ways forward:
 //      - "המשך למשחק רגיל": Config.ChooseRegularPlay(). The complete game follows, with no survey return and no survey
 //        payment promise; the status is frozen for the session (later page reads are ignored).
-//      - "בדיקה חוזרת של פרטי ההשתתפות": one more existing capture. Both identifiers found -> the dialog closes and the
+//      - "בדיקה חוזרת": one more existing capture. Both identifiers found -> the dialog closes and the
 //        survey flow is unchanged; otherwise the dialog stays (with a short note).
 //  * No identifier is ever generated or substituted, and identifiers of two players are never combined (the existing
 //    Config.CaptureSurveyIds rules apply). No Photon room is joined while the dialog waits: it is a modal overlay and
@@ -28,13 +28,15 @@ public class IdentityEntryGate : MonoBehaviour
     // Recovery schedule (seconds after the lobby starts). Bounded: four reads, then the dialog decides.
     private static readonly float[] RecoveryReads = { 0f, 0.5f, 1.5f, 3f };
 
-    private const string TitleRTL = "לא התקבלו פרטי השתתפות בסקר";
-    private const string Line1RTL = "אם הגעתם מהסקר, פתחו שוב את המשחק דרך הקישור האישי שקיבלתם.";
-    private const string Line2RTL = "אם אתם מבקרים עצמאיים, אפשר להמשיך ולשחק את המשחק המלא.";
-    private const string Line3RTL = "במשחק רגיל אין שיוך לסקר ואין מעבר חזרה אליו.";
-    private const string RetryFailedRTL = "עדיין לא התקבלו פרטי השתתפות.";
+    // Owner-approved wording (2026-12-18). The body is two paragraphs; the first one is drawn as two single-line objects
+    // (split after the question mark, the logical text is unchanged) because right-to-left TMP cannot wrap safely.
+    private const string TitleRTL = "לא זוהו פרטי השתתפות";
+    private const string Body1aRTL = "הגעתם דרך סקר?";
+    private const string Body1bRTL = "פתחו את המשחק מחדש מהקישור שקיבלתם כדי שההשתתפות תזוהה.";
+    private const string Body2RTL = "אחרת, אפשר להמשיך לשחק כרגיל.";
+    private const string RetryFailedRTL = "עדיין לא זוהו פרטי השתתפות.";
     private const string ContinueLabelRTL = "המשך למשחק רגיל";
-    private const string RetryLabelRTL = "בדיקה חוזרת של פרטי ההשתתפות";
+    private const string RetryLabelRTL = "בדיקה חוזרת";
 
     private GameObject root;
     private TextMeshProUGUI feedback;
@@ -211,6 +213,19 @@ public class IdentityEntryGate : MonoBehaviour
 
     private static TMP_FontAsset FindHebrewFont()
     {
+        // The Hebrew texts of the game (instructions, result screens, session dialogs) use the "segoeui SDF Hebrew" asset.
+        // MainScene does not load it (its lobby uses Rubik, whose Hebrew glyphs render with a metallic/shadowed look at
+        // small sizes), so a tiny prefab in Resources (Assets/Resources/IdentityGateFont.prefab, a TMP text that only
+        // references that font asset) makes it available. Fallback: any loaded font that has the Hebrew letters.
+        GameObject fontHolder = Resources.Load<GameObject>("IdentityGateFont");
+        if (fontHolder != null)
+        {
+            TMP_Text holderText = fontHolder.GetComponent<TMP_Text>();
+            if (holderText != null && holderText.font != null && holderText.font.HasCharacter('א'))
+            {
+                return holderText.font;
+            }
+        }
         if (GameSessionDialogs.Instance != null)
         {
             foreach (TMP_Text text in GameSessionDialogs.Instance.GetComponentsInChildren<TMP_Text>(true))
@@ -261,20 +276,23 @@ public class IdentityEntryGate : MonoBehaviour
         dimImage.color = new Color(0f, 0f, 0f, 0.6f);
         dimImage.raycastTarget = true;
 
-        RectTransform panel = NewRect("Panel", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(1060f, 560f));
+        // Compact notice: 940 x 440 reference units (about 60 % of the reference width), one row of two buttons.
+        RectTransform panel = NewRect("Panel", dim, new Vector2(0.5f, 0.5f), new Vector2(0.5f, 0.5f), Vector2.zero, new Vector2(940f, 440f));
         Image panelImage = panel.gameObject.AddComponent<Image>();
         panelImage.color = new Color(0.10f, 0.13f, 0.18f, 0.98f);
 
-        float width = 980f;
-        AddText(panel, "Title", TitleRTL, font, white, 50f, new Vector2(0f, 210f), new Vector2(width, 70f), Color.white, FontStyles.Bold);
-        AddText(panel, "Line1", Line1RTL, font, white, 32f, new Vector2(0f, 120f), new Vector2(width, 50f), new Color(0.92f, 0.94f, 0.97f));
-        AddText(panel, "Line2", Line2RTL, font, white, 32f, new Vector2(0f, 62f), new Vector2(width, 50f), new Color(0.92f, 0.94f, 0.97f));
-        AddText(panel, "Line3", Line3RTL, font, white, 28f, new Vector2(0f, 8f), new Vector2(width, 44f), new Color(0.70f, 0.76f, 0.84f));
-        feedback = AddText(panel, "Feedback", "", font, white, 28f, new Vector2(0f, -45f), new Vector2(width, 44f), new Color(1f, 0.75f, 0.35f));
+        float width = 860f;
+        Color bodyColor = new Color(0.92f, 0.94f, 0.97f);
+        AddText(panel, "Title", TitleRTL, font, white, 46f, new Vector2(0f, 158f), new Vector2(width, 64f), Color.white, FontStyles.Bold);
+        AddText(panel, "Body1a", Body1aRTL, font, white, 32f, new Vector2(0f, 90f), new Vector2(width, 46f), Color.white, FontStyles.Bold);
+        AddText(panel, "Body1b", Body1bRTL, font, white, 30f, new Vector2(0f, 42f), new Vector2(width, 46f), bodyColor);
+        AddText(panel, "Body2", Body2RTL, font, white, 30f, new Vector2(0f, -20f), new Vector2(width, 46f), bodyColor);
+        feedback = AddText(panel, "Feedback", "", font, white, 26f, new Vector2(0f, -70f), new Vector2(width, 36f), new Color(1f, 0.75f, 0.35f));
 
-        AddButton(panel, "ContinueButton", ContinueLabelRTL, font, white, new Vector2(0f, -120f), new Vector2(700f, 76f),
+        // Right-to-left reading order: the primary action sits on the right.
+        AddButton(panel, "ContinueButton", ContinueLabelRTL, font, white, new Vector2(215f, -158f), new Vector2(400f, 70f),
             new Color(0.20f, 0.62f, 0.78f), OnContinueRegular);
-        AddButton(panel, "RetryButton", RetryLabelRTL, font, white, new Vector2(0f, -212f), new Vector2(700f, 66f),
+        AddButton(panel, "RetryButton", RetryLabelRTL, font, white, new Vector2(-215f, -158f), new Vector2(340f, 70f),
             new Color(0.27f, 0.32f, 0.40f), OnRetry);
         root.SetActive(false);
     }
@@ -325,6 +343,6 @@ public class IdentityEntryGate : MonoBehaviour
         colors.pressedColor = new Color(0.8f, 0.8f, 0.8f, 1f);
         button.colors = colors;
         button.onClick.AddListener(onClick);
-        AddText(rect, "Label", label, font, material, 34f, Vector2.zero, size - new Vector2(40f, 10f), Color.white, FontStyles.Bold);
+        AddText(rect, "Label", label, font, material, 32f, Vector2.zero, size - new Vector2(40f, 10f), Color.white, FontStyles.Bold);
     }
 }

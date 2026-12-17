@@ -1,0 +1,2 @@
+01:49:07 GET /probe?surveyID=GATE_S_20261218013919&userID=GATE_U1_20261218013919&status=finish | referer=http://127.0.0.1:8765/ | sec-fetch-site=same-site | sec-fetch-dest=document
+01:49:07 GET /favicon.ico | referer=http://127.0.0.1:8768/probe?surveyID=GATE_S_20261218013919&userID=GATE_U1_20261218013919&status=finish | sec-fetch-site=same-origin | sec-fetch-dest=image
