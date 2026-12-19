@@ -1,0 +1,21 @@
+{
+ "A1_both": [
+  "IDENTITY: checkpoint=startup source=page read=survey:valid/user:valid outcome=captured held=survey:valid/user:valid reads=1 ignored=0 completedAt=startup instance=4804\n",
+  "IDENTITY GATE: no dialog needed (identifiers complete or regular play already chosen)\n"
+ ],
+ "A2_neither": [
+  "IDENTITY: checkpoint=startup source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=1 ignored=0 instance=4804\n",
+  "IDENTITY: checkpoint=entry-gate source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=2 ignored=0 instance=4804\n",
+  "IDENTITY GATE: identifiers missing after the bounded recovery - dialog shown (no room joined)\n",
+  "IDENTITY: checkpoint=entry-retry source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=6 ignored=0 instance=4804\n",
+  "IDENTITY GATE: retry found no complete identifiers - dialog stays\n",
+  "IDENTITY: checkpoint=entry-retry source=page read=survey:valid/user:valid outcome=captured held=survey:valid/user:valid reads=7 ignored=0 completedAt=entry-retry instance",
+  "IDENTITY GATE: retry recovered both identifiers - survey flow\n"
+ ],
+ "A3_one": [
+  "IDENTITY: checkpoint=startup source=page read=survey:none/user:valid outcome=partial held=survey:none/user:valid reads=1 ignored=0 instance=4804\n",
+  "IDENTITY: checkpoint=entry-gate source=page read=survey:none/user:valid outcome=partial held=survey:none/user:valid reads=2 ignored=0 instance=4804\n",
+  "IDENTITY GATE: identifiers missing after the bounded recovery - dialog shown (no room joined)\n",
+  "IDENTITY: regular play chosen at entry; held=survey:none/user:valid - the participant status stays fixed for this session\n"
+ ]
+}

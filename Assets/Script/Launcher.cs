@@ -100,6 +100,7 @@ public class Launcher : MonoBehaviourPunCallbacks
         {
             roomTextButtons[i].text = $"Room {i + 1}  (0/2 players)";
         }
+        IdentityEntryGate.Begin(); // bounded identity recovery; a dialog only when the survey identifiers are missing
     }
 
 
@@ -169,6 +170,7 @@ public class Launcher : MonoBehaviourPunCallbacks
 
     public void CreateAITutorialGame1(int roomIndex)
     {
+        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
         if (playerName.text != "")
         {
 
@@ -197,6 +199,7 @@ public class Launcher : MonoBehaviourPunCallbacks
 
     public void CreateGame1(int roomIndex)
     {
+        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
         if (playerName.text != "")
         {
 
@@ -243,6 +246,7 @@ public class Launcher : MonoBehaviourPunCallbacks
     //=================================================
     public void CreateTetsGame1(int scenarioNumber)
     {
+        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
         if (playerName.text != "")
         {
 

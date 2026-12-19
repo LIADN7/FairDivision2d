@@ -145,6 +145,26 @@ public static class SurveyIdentitySelfTest
                 Config.inst = previousInst;
             }
 
+            // 9. Entry identity gate (regular play): the complete game for a visitor without identifiers.
+            string both9 = "{\"surveyID\":\"V_SURVEY\",\"userID\":\"V_USER\",\"fdSource\":\"page\"}";
+            string noneJson = "{\"fdSource\":\"no-referrer\"}";
+            Config v = NewConfig();
+            Check("gate: neither id -> placeholders, decision needed", !v.CaptureFromJson(noneJson, "entry-gate") && !v.HasSurveyIds() && !v.RegularPlayChosen);
+            Check("gate: retry that still finds nothing changes nothing", !v.CaptureFromJson(noneJson, "entry-retry") && !v.RegularPlayChosen && v.surveyID == Config.DefaultSurveyID);
+            Check("gate: retry recovers both ids -> survey flow, regular play refused", v.CaptureFromJson(both9, "entry-retry") && v.HasSurveyIds() && !v.ChooseRegularPlay() && !v.RegularPlayChosen);
+            Config w = NewConfig();
+            Check("gate: only one id is not enough", !w.CaptureFromJson("{\"userID\":\"W_USER\"}", "entry-gate") && !w.HasSurveyIds());
+            Check("gate: regular play can be chosen with a partial pair", w.ChooseRegularPlay() && w.RegularPlayChosen);
+            Check("gate: after regular play later page reads are ignored (no silent switch to survey mode)", !w.CaptureFromJson(both9, "round-3") && !w.HasSurveyIds() && w.surveyID == Config.DefaultSurveyID && w.userID == "W_USER");
+            Check("gate: regular play never redirects, never builds a survey completion", w.RedirectToSurvey(25f) == false);
+            Config x = NewConfig();
+            x.ChooseRegularPlay();
+            Check("gate: visitor keeps placeholders in every record (nothing invented)", x.surveyID == Config.DefaultSurveyID && x.userID == Config.DefaultUserID && !x.CaptureFromJson(both9, "redirect"));
+            Config y = NewConfig();
+            y.CaptureFromJson(both9, "startup");
+            Check("gate: identified participant: regular play is refused and the redirect is the exact URL", !y.ChooseRegularPlay() && y.RedirectToSurvey(0f) && y.BuildSurveyRedirectUrl() == Endpoint + "?surveyID=V_SURVEY&userID=V_USER&status=finish");
+            Check("gate: no second dialog needed after the decision", !(y.HasSurveyIds() ? false : !y.RegularPlayChosen) && w.RegularPlayChosen);
+
             // 8. Nothing invented: placeholders and empty values are never valid identifiers.
             Check("no fabricated defaults: placeholders invalid", !Config.IsValidSurveyId(Config.DefaultSurveyID) && !Config.IsValidSurveyId(Config.DefaultUserID) && !Config.IsValidSurveyId("") && !Config.IsValidSurveyId(null));
         }

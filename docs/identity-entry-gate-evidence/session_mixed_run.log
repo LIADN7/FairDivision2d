@@ -1,0 +1,35 @@
+
+B canvas rects {'x': 0, 'y': -21, 'w': 960, 'h': 600}
+B P1 gate ['IDENTITY: checkpoint=startup source=page read=survey:valid/user:valid outcome=captured held=survey:valid/user:valid reads=1 ignored=0 completedAt=startup instance=4804', 'IDENTITY GATE: no dialog needed (identifiers complete or regular play already chosen)']
+B P2 gate ['IDENTITY: checkpoint=startup source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=1 ignored=0 instance=4804', 'IDENTITY: checkpoint=entry-gate source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=2 ignored=0 instance=4804', 'IDENTITY GATE: identifiers missing after the bounded recovery - dialog shown (no room joined)']
+B practice True
+B real round 1 reached [True, True]
+B round 1 complete
+B advanced to round 2 [True, True]
+B round 2 complete
+B advanced to round 3 [True, True]
+B rounds 1-2 True
+B round 3 complete
+B advanced to round 4 [True, True]
+B round 4 complete
+B advanced to round 5 [True, True]
+B round 5 complete
+B advanced to round 6 [True, True]
+B round 6 complete
+B rounds 3-6 True
+B client 0 ['2026-12-17T19:45:17.847Z log: SAVE: completion gate PASSED - CutAChoose_0_Normal_20261217-193837-2b8494_P1=Saved/1; CutAChoose_1_Normal_20261217-193837-2b8494_P1=Saved/1; CutAChoose_2_Chat_20261217-193837-2b8494_P1=Saved/1; CutAChoose_3_Chat_20261217-193837-2b8494_P1=Saved/1; CutAChoose_4_InfoAChat_']
+B client 1 ['2026-12-17T19:45:36.188Z log: SAVE: completion gate PASSED - CutAChoose_0_Normal_20261217-193837-2b8494_P2=Saved/1; CutAChoose_1_Normal_20261217-193837-2b8494_P2=Saved/1; CutAChoose_2_Chat_20261217-193837-2b8494_P2=Saved/1; CutAChoose_3_Chat_20261217-193837-2b8494_P2=Saved/1; CutAChoose_4_InfoAChat_']
+B runid 20261217-193837-2b8494
+B P1_survey IDENTITY ['IDENTITY: checkpoint=startup source=page read=survey:valid/user:valid outcome=captured held=survey:valid/user:valid reads=1 ignored=0 completedAt=startup instance=4804', 'IDENTITY GATE: no dialog needed (identifiers complete or regular play already chosen)', 'IDENTITY: checkpoint=lobby-join source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=2 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=practice source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=3 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-1 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=4 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-2 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=5 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-3 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=6 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-4 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=7 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-5 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=8 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=round-6 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=9 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=end-screen source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=10 ignored=0 completedAt=startup instance=4804', 'IDENTITY: checkpoint=final-save source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=11 ignored=0 completedAt=startup instance=4804']
+B P1_survey redirect lines []
+B P2_visitor IDENTITY ['IDENTITY: regular play chosen at entry; held=survey:none/user:none - the participant status stays fixed for this session', 'IDENTITY: checkpoint=lobby-join read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=practice read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-1 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-2 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-3 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-4 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-5 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=round-6 read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=end-screen read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=final-save read ignored (regular play chosen) held=survey:none/user:none', 'IDENTITY: checkpoint=save-confirmed read ignored (regular play chosen) held=survey:none/user:none']
+B P2_visitor redirect lines []
+B teal button P1/P2 (479, 473, 3525) None
+B probe log 21:45:57 GET /probe?surveyID=GATE_S_20261217213739&userID=GATE_U1_20261217213739&status=finish | referer=http://127.0.0.1:8765/ | sec-fetch-site=same-site | sec-fetch-dest=document
+21:45:57 GET /favicon.ico | referer=http://127.0.0.1:8768/probe?surveyID=GATE_S_20261217213739&userID=GATE_U1_20261217213739&status=finish | sec-fetch-site=same-origin | sec-fetch-dest=image
+
+B P1 end lines ['2026-12-17T19:45:56.965Z log: TEST MODE: survey redirect suppressed (status=finish). Would open: https://www.panel4all.co.il/survey_runtime/external_survey_status.php?surveyID=GATE_S_20261217213739&userID=GATE_U1_2026121', '2026-12-17T19:45:56.967Z log: TEST MODE: opening the local redirect probe instead (same query).\n']
+B P2 end lines ['2026-12-17T19:43:15.555Z log: IDENTITY: checkpoint=round-5 read ignored (regular play chosen) held=survey:none/user:none\n', '2026-12-17T19:44:05.178Z log: IDENTITY: checkpoint=round-6 read ignored (regular play chosen) held=survey:none/user:none\n', '2026-12-17T19:44:51.988Z log: IDENTITY: checkpoint=end-screen read ignored (regular play chosen) held=survey:none/user:none\n', '2026-12-17T19:45:35.903Z log: IDENTITY: checkpoint=final-save read ignored (regular play chosen) held=survey:none/user:none\n', '2026-12-17T19:45:36.193Z log: IDENTITY: checkpoint=save-confirmed read ignored (regular play chosen) held=survey:none/user:none\n']
+B readback P1 True
+B readback P2 True
+B DONE

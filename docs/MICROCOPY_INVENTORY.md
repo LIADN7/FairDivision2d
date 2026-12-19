@@ -132,6 +132,35 @@ The owner approved the visual direction and asked for example labels and shorter
 | `האחוז על כל חלק הוא שוויו עבורכם.` | Step 1 P1 / P2, last line | Shorter form of `האחוז שמוצג על כל חלק הוא השווי שלו עבורכם.`. The role sentences (1-2-1) are unchanged |
 | Help sentences | Help, both scenes | Unchanged (approved) |
 
+## Identity entry check (2026-12-17, revised 2026-12-18, `feat/identity-entry-gate`) — owner-approved wording
+
+Shown only when the survey identifiers are missing after the bounded entry recovery (never to identified survey participants). Hebrew, one single-line TMP object per sentence (right-to-left TMP reverses a whole string, so wrapped lines would scramble). Font: `segoeui SDF Hebrew` (the font of the game's other Hebrew texts) through the new prefab `Assets/Resources/IdentityGateFont.prefab`.
+
+| Text (logical order) | Where | Note |
+|---|---|---|
+| `לא זוהו פרטי השתתפות` | Dialog title | |
+| `הגעתם דרך סקר?` + `פתחו את המשחק מחדש מהקישור שקיבלתם כדי שההשתתפות תזוהה.` | Dialog paragraph 1 | One approved sentence pair, drawn on two lines (split after the question mark) |
+| `אחרת, אפשר להמשיך לשחק כרגיל.` | Dialog paragraph 2 | |
+| `המשך למשחק רגיל` | Primary button (right) | Regular play: same complete game, no survey return |
+| `בדיקה חוזרת` | Secondary button (left) | Re-runs the existing identity capture |
+| `עדיין לא זוהו פרטי השתתפות.` | Under the text after a failed retry | Added for consistency with the title (not part of the owner's list) |
+| *(removed)* `במשחק רגיל אין שיוך לסקר ואין מעבר חזרה אליו.` | | The earlier third line; removed by the owner |
+
+### End screen of a regular-play visitor (`EndGameFlow`, only when `Config.RegularPlayChosen`)
+
+An identified survey participant sees every original text unchanged.
+
+| Element | Survey participant (unchanged) | Regular-play visitor |
+|---|---|---|
+| Instruction (4 lines) | `המשימה הושלמה!` / `תודה על השתתפותכם!` / `לחצו על "שלח" כדי לסיים את המשחק` / `ולקבל את התגמול שלכם.` | the first three lines only (the payment line is dropped) |
+| Card title | `התגמול שלכם` | `התוצאה שלכם` |
+| Amount | `X ₪` | unchanged (`X ₪`) — see the open question below |
+| Round chip | `סבב N נבחר לחישוב התגמול.` | `סבב N נבחר לחישוב התוצאה.` |
+| Explanation | `התגמול חושב לפי סבב אחד שנבחר באקראי.` | `התוצאה חושבה לפי סבב אחד שנבחר באקראי.` |
+| Status after saving | `הנתונים נשמרו בהצלחה.` + the return button | `הנתונים נשמרו בהצלחה.` + `המשחק הסתיים כמשחק רגיל, ללא שיוך לסקר וללא מעבר חזרה אליו.`, no return button |
+
+**Open question for the owner (not changed):** the visitor still sees the number with the shekel sign (`30 ₪`), because the amount is the unchanged result value of the game's calculation. Under the neutral title it can still be read as money. Options: keep, or show it without the currency sign / with another unit. This changes only display, never the stored value, but it is a wording decision for the research owners.
+
 ## Deferred wording proposals (owner approval needed — not implemented)
 
 | # | Before | Proposed | Reason |

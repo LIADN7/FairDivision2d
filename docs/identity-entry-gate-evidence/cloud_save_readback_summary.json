@@ -1,0 +1,132 @@
+{
+ "P1": [
+  {
+   "key": "CutAChoose_0_Normal_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_1_Normal_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_2_Chat_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_3_Chat_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_4_InfoAChat_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_5_InfoAChat_20261217-193837-2b8494_P1",
+   "RecordType": "round",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "PlayerData_20261217-193837-2b8494_P1",
+   "RecordType": "final",
+   "surveyID": "GATE_S_20261217213739",
+   "userID": "GATE_U1_20261217213739",
+   "PlayerRole": 1,
+   "SchemaVersion": 2,
+   "fields": 16
+  }
+ ],
+ "P2": [
+  {
+   "key": "CutAChoose_0_Normal_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_1_Normal_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_2_Chat_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_3_Chat_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_4_InfoAChat_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "CutAChoose_5_InfoAChat_20261217-193837-2b8494_P2",
+   "RecordType": "round",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 25
+  },
+  {
+   "key": "PlayerData_20261217-193837-2b8494_P2",
+   "RecordType": "final",
+   "surveyID": "defaultSurveyID",
+   "userID": "defaultUserID",
+   "PlayerRole": 2,
+   "SchemaVersion": 2,
+   "fields": 16
+  }
+ ]
+}

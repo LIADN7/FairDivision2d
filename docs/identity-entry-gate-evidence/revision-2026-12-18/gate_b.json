@@ -1,0 +1,38 @@
+{
+ "runid": "20261217-234019-743043",
+ "survey": "GATE_S_20261218013919",
+ "user": "GATE_U1_20261218013919",
+ "p1": [
+  "IDENTITY: checkpoint=startup source=page read=survey:valid/user:valid outcome=captured held=survey:valid/user:valid reads=1 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY GATE: no dialog needed (identifiers complete or regular play already chosen)",
+  "IDENTITY: checkpoint=lobby-join source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=2 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=practice source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=3 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-1 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=4 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-2 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=5 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-3 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=6 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-4 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=7 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-5 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=8 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=round-6 source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=9 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=end-screen source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=10 ignored=0 completedAt=startup instance=4820",
+  "IDENTITY: checkpoint=final-save source=page read=survey:valid/user:valid outcome=kept held=survey:valid/user:valid reads=11 ignored=0 completedAt=startup instance=4820"
+ ],
+ "p2": [
+  "IDENTITY: checkpoint=startup source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=1 ignored=0 instance=4820",
+  "IDENTITY: checkpoint=entry-gate source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=2 ignored=0 instance=4820",
+  "IDENTITY GATE: identifiers missing after the bounded recovery - dialog shown (no room joined)",
+  "IDENTITY: checkpoint=entry-retry source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=6 ignored=0 instance=4820",
+  "IDENTITY GATE: retry found no complete identifiers - dialog stays",
+  "IDENTITY: regular play chosen at entry; held=survey:none/user:none - the participant status stays fixed for this session",
+  "IDENTITY: checkpoint=lobby-join read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=practice read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-1 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-2 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-3 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-4 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-5 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=round-6 read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=end-screen read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=final-save read ignored (regular play chosen) held=survey:none/user:none",
+  "IDENTITY: checkpoint=save-confirmed read ignored (regular play chosen) held=survey:none/user:none"
+ ]
+}
