@@ -1,0 +1,19 @@
+{
+ "rect": {
+  "x": 300,
+  "y": 179,
+  "w": 800,
+  "h": 500
+ },
+ "buffer": [
+  800,
+  500
+ ],
+ "lines": [
+  "IDENTITY: checkpoint=startup source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=1 ignored=0 instance=4820\n",
+  "IDENTITY: checkpoint=entry-gate source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=2 ignored=0 instance=4820\n",
+  "IDENTITY GATE: identifiers missing after the bounded recovery - dialog shown (no room joined)\n",
+  "IDENTITY: checkpoint=entry-retry source=page-without-ids read=survey:none/user:none outcome=missing held=survey:none/user:none reads=6 ignored=0 instance=4820\n",
+  "IDENTITY GATE: retry found no complete identifiers - dialog stays\n"
+ ]
+}

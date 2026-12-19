@@ -1,0 +1,2 @@
+RunId,RunIdShared,RoomName,Roles,DistinctPlayerIds,Complete,SameWinRandIndex,CrossChecks,Issues,KeyFormats
+20261217-234019-743043,True,Room_1,1 2,2,True,True,R0:ok R1:ok R2:ok R3:ok R4:ok R5:ok,,readable
