@@ -22,7 +22,8 @@ Rows go to NEEDS_REVIEW, never to the list, when any of these holds (duplicates 
   - test record (surveyID or userID matching --test-pattern, default: contains "test", or starts with SYN_ / QA)
   - the same (surveyID, userID) in more than one row (duplicate participant within a survey)
   - reward inconsistent with the payment-round result (WinningsCheck MISMATCH) or not verifiable (n/a)
-  - incomplete run (rounds missing for this player) or a run-level issue reported for this player
+  - incomplete run (rounds missing for this player) or a run-level issue reported for this player; this includes a
+    final record that the game itself marked as not completed (Completed = false)
 """
 import csv
 import os

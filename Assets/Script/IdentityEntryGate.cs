@@ -17,7 +17,7 @@ using UnityEngine.UI;
 //        survey flow is unchanged; otherwise the dialog stays (with a short note).
 //  * No identifier is ever generated or substituted, and identifiers of two players are never combined (the existing
 //    Config.CaptureSurveyIds rules apply). No Photon room is joined while the dialog waits: it is a modal overlay and
-//    Launcher.Create*Game1 also ask MayJoinRoom() first.
+//    Launcher.StartSearch also asks MayJoinRoom() first.
 // The dialog is built at runtime on its own overlay canvas (no scene or prefab edit); the Hebrew font is the one the
 // lobby already uses (found among the loaded TMP texts). Text is one single-line object per sentence, because TMP's
 // right-to-left mode reverses a whole string and would scramble wrapped lines.
@@ -63,7 +63,7 @@ public class IdentityEntryGate : MonoBehaviour
         inst.StartRecovery();
     }
 
-    // Launcher.Create*Game1 ask before joining a room. False = a decision is still needed (the dialog is opened).
+    // Launcher.StartSearch asks before a search for a player starts. False = a decision is still needed (the dialog is opened).
     public static bool MayJoinRoom()
     {
         if (!NeedsDecision())

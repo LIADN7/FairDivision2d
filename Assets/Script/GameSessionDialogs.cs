@@ -97,8 +97,9 @@ public class GameSessionDialogs : MonoBehaviourPunCallbacks
 
     private void Start()
     {
-        // Real rounds: both players stay in the room for the whole session. If the other player left while this scene was
-        // loading (its Leave event was handled by the previous scene), the room already has one player here.
+        // Both players stay in the room for the whole session, from the start of practice (automatic matchmaking starts the
+        // practice scene only when both are in the closed room). If the other player left while this scene was loading (its
+        // Leave event was handled by the previous scene), the room already has one player here.
         if (lobbyScene)
         {
             bool show = partnerExitPending;
@@ -108,10 +109,6 @@ public class GameSessionDialogs : MonoBehaviourPunCallbacks
             {
                 ShowPartnerExitNotice();
             }
-            return;
-        }
-        if (practiceScene)
-        {
             return;
         }
         if (!PhotonNetwork.IsConnected)

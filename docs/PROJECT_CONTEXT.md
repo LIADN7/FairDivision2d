@@ -49,7 +49,7 @@ The README also mentions envy, social welfare and geometric analysis. The game s
 
 ## 3. Core Gameplay Overview
 
-1. **Lobby** (`MainScene`): a participant types a name (optional email) and clicks a room button; two participants in the same room are paired.
+1. **Lobby** (`MainScene`): a participant types a name and presses **Start Game**; the game finds another waiting participant by itself (automatic matchmaking since `feat/scalable-matchmaking`; before that, three fixed rooms).
 2. **Practice** (`CutSceneAITutorial`): one guided round against a local computer opponent. Not paid, not saved.
 3. **Six real rounds** (`CutScene`, reloaded each round): the two humans play against each other under the scheduled conditions (§6).
 4. **End** (`EndGameFlow`): one real round is drawn for payment; the participant is redirected to an external survey panel.
@@ -88,7 +88,7 @@ See [Reference §11](CUT_AND_CHOOSE_REFERENCE.md#11-worked-numerical-example). I
 ### 6.1 Scene flow
 
 ```
-MainScene ──room button──► CutSceneAITutorial (practice, vs PC)
+MainScene ──Start Game──► waiting card ──paired──► CutSceneAITutorial (practice, vs PC)
                                   │ both humans click Next
                                   ▼
                       CutScene ×6 (rounds 0–5, reloaded each round)
@@ -97,7 +97,7 @@ MainScene ──room button──► CutSceneAITutorial (practice, vs PC)
                           EndGameFlow ──Finish──► external survey redirect
 ```
 
-Active lobby buttons Room 1–3 all start with practice on this branch (`Launcher.sceneToLoad = "CutSceneAITutorial"`, [Launcher.cs:28](../Assets/Script/Launcher.cs#L28)). Build settings also include `CutAI`, `DemoScene`, `RRScene`, `RRTestScene`; their lobby buttons are inactive [Verified].
+The lobby has one entry button (the former Room 1 button, `Launcher.CreateAITutorialGame1`); the Room 2–3 buttons are inactive. Every match starts with practice. Build settings also include `CutAI`, `DemoScene`, `RRScene`, `RRTestScene`; their lobby buttons are inactive [Verified].
 
 ### 6.2 Practice round
 
@@ -127,7 +127,7 @@ Matches the README. Map, valuations and player roles are identical in all six ro
 
 ### 6.5 Reward calculation [Verified]
 
-After round 6 the master draws a round index uniformly from 0–5 and shares it; each client computes **winnings = 30 + max(0, (x − 45) × 1.5)** ₪ with x = its own result in that round (`PlayerData.SetNormalizeWinning`). `EndGameFlow` shows the amount. *Since `feat/cloud-save-data-integrity`: two steps — "שלח" saves the final record and waits for all round records (confirmed, retry on failure); after success a separate "חזרה לאתר הסקר" button calls the unchanged redirect (§17, RESEARCH_DATA.md §4).* Before that batch, Finish saved `PlayerData` and redirected to the panel4all survey with `surveyID`, `userID`, `status=finish`, `winnings` (`Config.RedirectToSurvey`). *Status 2026-11-12: the survey company is not currently participating, so this redirect is existing code, not a confirmed live integration (§17 "Multiplayer reliability batch").* Data path: [Reference §10](CUT_AND_CHOOSE_REFERENCE.md#10-persistence-and-result-calculation).
+After round 6 the master draws a round index uniformly from 0–5 and shares it; each client computes **winnings = 30 + max(0, (x − 45) × 1.5)** ₪ with x = its own result in that round (`PlayerData.SetNormalizeWinning`). `EndGameFlow` shows the payment round; the amount itself is hidden by default since `feat/scalable-matchmaking` (Inspector option `showRewardAmount` on `EndGamePlayerDataManager`, presentation only: the calculation, the records and the survey return do not depend on it). *Since `feat/cloud-save-data-integrity`: two steps — "שלח" saves the final record and waits for all round records (confirmed, retry on failure); after success a separate "חזרה לאתר הסקר" button calls the unchanged redirect (§17, RESEARCH_DATA.md §4).* Before that batch, Finish saved `PlayerData` and redirected to the panel4all survey with `surveyID`, `userID`, `status=finish`, `winnings` (`Config.RedirectToSurvey`). *Status 2026-11-12: the survey company is not currently participating, so this redirect is existing code, not a confirmed live integration (§17 "Multiplayer reliability batch").* Data path: [Reference §10](CUT_AND_CHOOSE_REFERENCE.md#10-persistence-and-result-calculation).
 
 ---
 
@@ -154,7 +154,7 @@ After round 6 the master draws a round index uniformly from 0–5 and shares it;
 
 | Scene | Purpose | Reachable from active UI |
 |---|---|---|
-| `MainScene` | Lobby, Photon connect, room buttons (`Launcher`) | Entry |
+| `MainScene` | Lobby, entry button, waiting card (`Launcher`, `MatchmakingFlow`, `MatchmakingPanel`) | Entry |
 | `CutSceneAITutorial` | Practice vs PC (`PlayerAITutorial`, `TutorialFplanManager`, `PCPlayerAITutorial`) | Yes |
 | `CutScene` | Real rounds (`Player`, `Manager`, `LineDrawingManager`, 474 `PointOfState`, 9 `SumSquares`) | Yes |
 | `EndGameFlow` | Payment display, survey redirect (`EndGamePlayerDataManager`) | Yes |
@@ -188,9 +188,9 @@ After round 6 the master draws a round index uniformly from 0–5 and shares it;
 
 ## 9. Networking and State Synchronization
 
-- **Connection** [Verified]: `PhotonNetwork.ConnectUsingSettings()` → `JoinLobby()`; `AutomaticallySyncScene = true`; fixed room names `Room_1` … `Room_4` with occupancy shown from `OnRoomListUpdate`; a failed join returns to the menu with a status message (`OnJoinRoomFailed`).
+- **Connection and matchmaking** [Verified, `feat/scalable-matchmaking`]: the client connects only when the participant presses Start Game and disconnects when a search ends, on return to the lobby and on the end screen, so only people who search or play use the plan's concurrent connections. `MatchmakingFlow` calls `JoinRandomOrCreateRoom` (server-generated room names, 2 players); a waiting client closes its room, waits for the server's confirmation and only then starts, searches again or times out. `AutomaticallySyncScene = true`: the master loads the practice scene for both. Details and measurements: [SCALABILITY_REPORT.md](SCALABILITY_REPORT.md).
 - **Effective Photon version** [Verified at runtime]: `Launcher` sets `GameVersion = "0.0.1"`, but `ConnectUsingSettings()` overwrites it with the settings asset's empty `AppVersion`, so **Release/production clients connect as `_2.42`**. Editor and Development builds connect as **`uxtest_2.42`** (§13.2). Do not "fix" the `"0.0.1"` line: changing the production version would split new builds from deployed ones. Since `feat/multiplayer-reliability` (C1) the Release line runs only while not connected, so a lobby return while still connected keeps `_2.42` instead of switching to `0.0.1_2.42`; fresh starts are unchanged (§17).
-- **Model**: RPC-only, peer-symmetric; master = Player 1. One custom room property since `feat/cloud-save-data-integrity`: `ccRunId`, the experiment's data ID, set only at room creation and only read for saved records (no gameplay effect); no reconnection or master-switch handling. Since Batch 6 (`feat/ux-batch-6`) a display-only notice (`GameSessionDialogs`) reports a confirmed departure or a lost connection (§17); nothing else changes.
+- **Model**: RPC-only, peer-symmetric; master = Player 1. Two custom room properties: `ccMm` (matchmaking version, the only one visible in the room list; older builds have none and are never paired with this one) and, since `feat/cloud-save-data-integrity`, `ccRunId`, the experiment's data ID, set only at room creation and only read for saved records (no gameplay effect); no reconnection or master-switch handling. Since Batch 6 (`feat/ux-batch-6`) a display-only notice (`GameSessionDialogs`) reports a confirmed departure or a lost connection (§17); nothing else changes.
 - RPC catalogue, message sequence and state ownership: [Reference §6–§7](CUT_AND_CHOOSE_REFERENCE.md#6-roles-host-authority-and-state-ownership).
 
 ---
@@ -290,6 +290,8 @@ Compiled only into the **Editor and Development builds** (`#if UNITY_EDITOR || D
 
 The Editor client has no harness: its isolation is compile-time (`UNITY_EDITOR`); confirm its `TEST MODE:` Console lines after Play starts. Its round records are saved to `development` when it presses Next (signing out does not prevent it: the save path signs in again).
 
+**Load and matchmaking tests:** `tools/load_test/README.md` (test pools only, at most 200 clients; they share the plan's 200 concurrent users with real participants, so run them only when nobody plays).
+
 **Two-client recipe:** Editor Play Mode (from `MainScene`) + a WebGL Development build served only with `tools/webgl_test/serve_test_build.py` (procedure above). Use test URL parameters such as `?userID=TEST_x&surveyID=TEST_y`. Browser-automation limits: the WebGL player stops completely while its tab or pane is hidden (the browser suspends `requestAnimationFrame`, which drives the Unity loop because no `targetFrameRate` is set; this is not caused by the `runInBackground` player setting — PUN sets `Application.runInBackground = true` at runtime from `PhotonServerSettings.RunInBackground`); keystrokes do not reach Unity's legacy `InputField` (set the name via `window.__unityInstance.SendMessage("NameField","set_text",…)`; the harness exposes `__unityInstance`); clicks need a press-and-release with a small move. If the desktop app window is not in view, the in-app browser pane counts as hidden and the page runs at ~1 frame/s, so clicks never register: drive the WebGL client from a headless Chromium (Playwright/patchright `page.mouse.down` / `up` with a ~0.5 s hold; evaluate in the page's main world to read `__uxtest`) against the same local server, so the harness and CSP still apply (2026-11-16 run: ~6 frames/s with software WebGL, enough for a test). Simultaneous Next no longer deadlocks since `feat/multiplayer-reliability` (B1+B2); on older builds it still does. Deterministic crossing harness (test-only, runtime `script eval` on the Editor client, never committed): set `PhotonNetwork.IsMessageQueueRunning = false`, press Next on the other client, then press this client's Next and resume dispatch in the same frame — keep the pause under ~6 s, because the server closed the Editor's `wss` connection after ~9–11 s of paused dispatch. The first client to join a room is Player 1 (master); join with the Editor second to make it Player 2 (its overlay colours, record and region values can then be read exactly via `script eval`). Saving a script while in Play Mode makes Unity stop Play Mode and recompile, which drops the Editor client, so finish code edits before a run. Leave a stale room (reload the page, stop Play Mode) before restarting a test, or the next client joins it with the wrong role.
 
 ### 13.3 Release checklist (participant builds)
@@ -363,6 +365,8 @@ Authoritative list: [Reference §14](CUT_AND_CHOOSE_REFERENCE.md#14-research-inv
 ---
 
 ## 17. Current Status and Handoff
+
+**Latest (2026-12-31): automatic matchmaking for up to 200 concurrent participants is on `feat/scalable-matchmaking` (from `origin/dev` `788e6a7`), PR into `dev`, not merged: waiting for the owner's review of the waiting card, its Hebrew wording and the end screen without the amount. One entry button replaces the three rooms; the end screen hides the reward amount by default (`EndGamePlayerDataManager.showRewardAmount`, presentation only); the final record also stores `PaymentRoundResult` and `Completed`; `tools/research_export/fetch_cloud_save.py` downloads all records; `tools/load_test/` holds the load tests. Measurements, limits and open points: [SCALABILITY_REPORT.md](SCALABILITY_REPORT.md).**
 
 **Latest (2026-12-17): the entry identity check (`IdentityEntryGate`) is on `feat/identity-entry-gate` (from `origin/dev` `8169de1`), PR into `dev`, not merged: waiting for the owner's visual and wording review. It is always the same complete game: an identified survey participant sees nothing new; a client whose surveyID/userID are missing after a bounded recovery sees a small Hebrew dialog (title "לא זוהו פרטי השתתפות", wording owner-approved 2026-12-18) with "המשך למשחק רגיל" (play the complete game as a regular visitor: no survey return, status frozen for the session) and "בדיקה חוזרת"; a regular-play visitor's end screen uses neutral result wording instead of the payment wording. Details, data behaviour and evidence: "Entry identity check (2026-12-17)" at the end of this file.**
 

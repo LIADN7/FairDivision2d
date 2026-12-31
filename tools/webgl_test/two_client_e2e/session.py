@@ -2,10 +2,28 @@ exec(open(os.path.join(HERE, "auto.py")).read(), globals())
 import re, json, time
 def log(*a):
     with open(os.path.join(os.environ.get("E2E_OUT", os.path.join(HERE, "out")), "session.log"), "a", encoding="utf-8") as f: f.write(" ".join(str(x) for x in a) + "\n")
-def join_room(c, nick):
-    c.open(); c.page.wait_for_timeout(30000)
-    c.js(f"__unityInstance.SendMessage('NameField','set_text','{nick}')"); c.page.wait_for_timeout(1500)
-    c.click(690, 285); c.page.wait_for_timeout(9000)
+def wait_console(c, text, timeout=60):
+    """Waits until the game has logged a line that contains text; returns the seconds waited, or None."""
+    t0 = time.time()
+    while time.time() - t0 < timeout:
+        if any(text in l for l in c.console()): return round(time.time() - t0, 1)
+        c.page.wait_for_timeout(500)
+    return None
+def open_lobby(c, nick):
+    c.open(); c.page.wait_for_function("window.__unityInstance != null", timeout=90000); c.page.wait_for_timeout(5000)
+    c.js(f"__unityInstance.SendMessage('NameField','set_text','{nick}')"); c.page.wait_for_timeout(1000)
+def press_start(c): c.click(690, 334)      # lobby: the only entry button
+def press_cancel(c): c.click(480, 363)     # waiting card: the only button while searching
+def press_again(c): c.click(590, 363)      # after a time limit: search again (right), exit (left)
+def press_exit(c): c.click(370, 363)
+def join_match(cs, nicks):
+    """Both players press the entry button; the game pairs them by itself. Returns True when both started the match."""
+    for c, n in zip(cs, nicks): open_lobby(c, n)
+    for c in cs: press_start(c)
+    waits = [wait_console(c, "MATCH: Starting") for c in cs]
+    log("match started after", waits)
+    for c in cs: c.page.wait_for_timeout(3500)
+    return all(w is not None for w in waits)
 def practice(cs):
     for c in cs: c.click(774, 385)
     for c in cs: c.page.wait_for_timeout(1000); c.click(785, 397)
@@ -54,7 +72,8 @@ def real_rounds(cs, label, rounds=range(6)):
         if r < 5:
             for c in (cs if r % 2 == 0 else cs[::-1]): c.click(786, 139)
     return True
-def finish(cs, order, label):
+def finish(cs, order, label, save_y=475):
+    # save_y: the Save button, and later the return button in the same place; 411 when the reward amount is hidden (the default)
     # Next on round 6 then EndGameFlow, Finish in the given order
     for c in (cs if True else cs): c.click(786, 139)
     for c in cs: c.page.wait_for_timeout(12000)
@@ -62,7 +81,7 @@ def finish(cs, order, label):
     out = {}
     for i in order:
         c = cs[i]
-        c.click(480, 475); c.page.wait_for_timeout(16000)
+        c.click(480, save_y); c.page.wait_for_timeout(16000)
         c.shot(f"{label}_end_saved")
         out[i] = [l[:300] for l in c.console() if "completion gate" in l or "survey redirect" in l or "Survey redirect not sent" in l][-3:]
         log(label, "client", i, out[i])

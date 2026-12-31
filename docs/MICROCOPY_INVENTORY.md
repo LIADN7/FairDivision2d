@@ -20,7 +20,7 @@
 | Text | Source | Class |
 |---|---|---|
 | `Fair Division Game` | scene `LobbyTitle` | D |
-| `1. Enter your name.` / `2. Choose a room.` / `3. You will play with the other player who chooses the same room.` | scene `LobbyInstructions` | C (pairing procedure) |
+| *(replaced 2026-12-31, see "Automatic matchmaking")* `1. Enter your name.` / `2. Choose a room.` / `3. You will play with the other player who chooses the same room.` | scene `LobbyInstructions` | C (pairing procedure) |
 | `Enter Your Name...` | `NameField` placeholder | C |
 | `Room N  (k/2 players)` | `Launcher.Start`, `OnRoomListUpdate` | C |
 | `Connecting to the game server...` / `Loading the lobby...` / `Joining the room...` | `Launcher` | C |
@@ -160,6 +160,19 @@ An identified survey participant sees every original text unchanged.
 | Status after saving | `הנתונים נשמרו בהצלחה.` + the return button | `הנתונים נשמרו בהצלחה.` + `המשחק הסתיים כמשחק רגיל, ללא שיוך לסקר וללא מעבר חזרה אליו.`, no return button |
 
 **Open question for the owner (not changed):** the visitor still sees the number with the shekel sign (`30 ₪`), because the amount is the unchanged result value of the game's calculation. Under the neutral title it can still be read as money. Options: keep, or show it without the currency sign / with another unit. This changes only display, never the stored value, but it is a wording decision for the research owners.
+
+## Automatic matchmaking (2026-12-31, `feat/scalable-matchmaking`) — agent wording, owner approval pending
+
+| Text | Where |
+|---|---|
+| `1. Enter your name.` / `2. Press Start Game.` / `3. Another player will be found for you, and the game will start automatically.` and the button `Start Game` | Lobby (replaces the room instructions and the three room buttons) |
+| `מחפשים עבורכם שחקן נוסף` / `המשחק יתחיל אוטומטית כשיימצא שחקן.` / `השאירו את החלון הזה פתוח וגלוי על המסך.` / button `ביטול` | Waiting card. The last line matters: a browser stops the game while its tab is hidden, and a waiting participant then loses the place in the queue |
+| `נמצא שחקן נוסף!` / `המשחק מתחיל...` | Pairing succeeded |
+| `לא נמצא כרגע שחקן נוסף` / `המשחק עדיין לא התחיל.` / `אפשר להמשיך לחפש או לצאת למסך הראשי.` / buttons `חיפוש נוסף`, `יציאה` | After three minutes |
+| `לא הצלחנו להתחבר לשרת המשחק` / `המשחק עדיין לא התחיל.` / `בדקו את החיבור לאינטרנט ונסו שוב.` / buttons `ניסיון נוסף`, `יציאה` | Connection failed |
+| `שרת המשחק עמוס כרגע` / `המשחק עדיין לא התחיל.` / `נסו שוב בעוד כמה דקות.` / the same buttons | Photon reports that the connection limit is reached |
+
+End screen: with `showRewardAmount` off (the default) the card with the title `התגמול שלכם` and the amount is not shown. All other sentences are unchanged, including `סבב N נבחר לחישוב התגמול.` and `ולקבל את התגמול שלכם.`
 
 ## Deferred wording proposals (owner approval needed — not implemented)
 
