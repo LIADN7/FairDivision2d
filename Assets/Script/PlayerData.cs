@@ -22,6 +22,7 @@ public class PlayerData : MonoBehaviour
     // Private data not directly serialized
     private int winRandIndex { get; set; }
     private float Winnings { get; set; }
+    private float paymentRoundResult; // this player's own result in the payment round: the x of SetNormalizeWinning
 
     // Called when the script instance is loaded
     private void Awake()
@@ -92,6 +93,8 @@ public class PlayerData : MonoBehaviour
             ID = m.ID,
             WinRandIndex = m.WinRandIndex,
             Winnings = m.Winnings,
+            PaymentRoundResult = this.paymentRoundResult,
+            Completed = ExperimentRun.RoundsComplete,
             RoundKeys = new System.Collections.Generic.List<string>(ExperimentRun.RoundKeys)
         };
     }
@@ -194,7 +197,8 @@ public class PlayerData : MonoBehaviour
     public void SetRandIndex(int iRand)
     {
         this.winRandIndex = iRand;
-        this.SetNormalizeWinning(RandArrays.inst ? RandArrays.inst.GetNumber(iRand) : 0);
+        this.paymentRoundResult = RandArrays.inst ? RandArrays.inst.GetNumber(iRand) : 0;
+        this.SetNormalizeWinning(this.paymentRoundResult);
     }
 
     public int GetRandIndex()
@@ -299,6 +303,9 @@ public class PlayerData : MonoBehaviour
         public string ID;
         public int WinRandIndex;
         public float Winnings;
+        // Added for payment checks (additive; records saved before this change do not have them).
+        public float PaymentRoundResult; // this player's result in round WinRandIndex; Winnings = 30 + max(0, (x - 45) * 1.5)
+        public bool Completed;           // true only when this player recorded all six real rounds without a conflict
         public System.Collections.Generic.List<string> RoundKeys;
     }
 }

@@ -1,6 +1,7 @@
 using System.Collections;
 using System.Linq;
 using System.Threading.Tasks;
+using Photon.Pun;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -19,6 +20,16 @@ public class EndGamePlayerDataManager : MonoBehaviour
     // sentence moves here (same text) and rewardInfoRTL keeps the explanation; when not assigned, both stay in rewardInfoRTL.
     public TextMeshProUGUI selectedRoundRTL;
     public GameObject selectedRoundPlate;
+    // Presentation only: switches the reward amount on the end screen on or off. The reward, the payment round, the saved
+    // records and the survey return are identical in both settings. When hidden, the amount card is switched off (it carries
+    // no logic) and the groups above and below it move together to close the gap.
+    [Header("Reward amount")]
+    [SerializeField] private bool showRewardAmount = false;
+    [SerializeField] private GameObject rewardAmountCard;
+    [SerializeField] private RectTransform[] aboveRewardCard;
+    [SerializeField] private RectTransform[] belowRewardCard;
+    [SerializeField] private float hiddenAmountShift = 64f;
+    [Header("Buttons and save status")]
     public Button submit;
     public TMP_Text errorText;
     // Two-step completion (Cloud Save & data integrity batch, owner-approved). Step A: the existing Submit button saves
@@ -54,6 +65,13 @@ public class EndGamePlayerDataManager : MonoBehaviour
 
     private void Start()
     {
+        // The game is over and both players have left the room: release the Photon connection, so a tab that stays open on
+        // this screen does not use one of the plan's concurrent connections. Saving uses Unity Cloud Save, not Photon.
+        if (PhotonNetwork.IsConnected)
+        {
+            PhotonNetwork.Disconnect();
+        }
+        ApplyRewardAmountVisibility();
         if (errorText != null) errorText.text = "";
         if (saveStatusRTL != null)
         {
@@ -70,6 +88,28 @@ public class EndGamePlayerDataManager : MonoBehaviour
         }
         LoadPlayerData();
         ApplyRegularPlayWording();
+    }
+
+    private void ApplyRewardAmountVisibility()
+    {
+        if (showRewardAmount || rewardAmountCard == null)
+        {
+            return; // the scene as laid out
+        }
+        rewardAmountCard.SetActive(false);
+        MoveVertically(aboveRewardCard, -hiddenAmountShift);
+        MoveVertically(belowRewardCard, hiddenAmountShift);
+    }
+
+    private static void MoveVertically(RectTransform[] group, float offset)
+    {
+        foreach (RectTransform rect in group)
+        {
+            if (rect != null)
+            {
+                rect.anchoredPosition += new Vector2(0f, offset);
+            }
+        }
     }
 
     // Display only. True when the participant chose regular play at the entry check (Config.RegularPlayChosen is set

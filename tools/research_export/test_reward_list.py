@@ -13,7 +13,7 @@ import unittest
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import cc_export  # noqa: E402
 import reward_list  # noqa: E402
-from test_cc_export import add_run  # noqa: E402
+from test_cc_export import add_run, add_verification_fields  # noqa: E402
 
 
 def set_ids(items, run, role, survey_id, user_id):
@@ -93,6 +93,20 @@ class RewardListTests(unittest.TestCase):
         self.assertIn("incomplete run (missing rounds 4)", by["1"]["Issues"])
         self.assertIn("winnings inconsistent with the payment-round result", by["1"]["Issues"])
         self.assertNotIn("final record missing", by["1"]["Issues"])  # the partner's issue is not P1's
+
+    def test_completion_flag_keeps_only_completed_players_on_the_list(self):
+        items = {1: {}, 2: {}}
+        run = "20261214-150000-ffffff"
+        add_run(items, run, "Info", "readable")
+        set_ids(items, run, 1, "S400", "U401")
+        set_ids(items, run, 2, "S400", "U402")
+        add_verification_fields(items)
+        items[2]["PlayerData_%s_P2" % run]["Completed"] = False
+        rows, review = self.run_tools(items)
+        self.assertEqual(rows[1:], [["S400", "U401", "37.5"]])
+        p2 = [r for r in review if r["PlayerRole"] == "2"][0]
+        self.assertEqual(p2["Status"], "NEEDS_REVIEW")
+        self.assertIn("P2 final record is marked as not completed", p2["Issues"])
 
     def test_test_pattern_can_be_disabled(self):
         items = {1: {}, 2: {}}
