@@ -232,10 +232,13 @@ Not handled [Verified absence]: reconnection, master-switch handling, late join 
 ### 8.1 Session level
 
 ```
-MainScene: Connecting ─OnConnectedToMaster→ JoinLobby ─OnJoinedLobby→ Lobby menu
-  Lobby ─room button (name required)→ JoinOrCreateRoom("Room_k", 2 players)
-        ├ creator: OnCreatedRoom → PhotonNetwork.LoadLevel("CutSceneAITutorial")
-        └ joiner : AutomaticallySyncScene follows the master
+MainScene: Lobby menu (not connected)
+  Lobby ─Start Game (name required)→ MatchmakingFlow: Connecting → Searching (JoinRandomOrCreateRoom, 2 players)
+        ├ alone in the room : Waiting ─partner enters→ Closing (room closed, confirmed by the server) → Starting
+        │                     master → PhotonNetwork.LoadLevel("CutSceneAITutorial")
+        ├ second in the room: Paired → AutomaticallySyncScene follows the master
+        ├ still alone       : after 3–26 s (random) close, leave, search again (two people who created rooms at the same moment)
+        └ 3 minutes / Cancel / connection failed / server full → Ended, disconnected; "search again" starts a new search
 CutSceneAITutorial (practice) ─both humans click Next→ RequestSceneLoad("CutScene", scenario 1, round 0)
 CutScene round r ─both click Next→ CutScene round r+1      (r = 0…4)
 CutScene round 5 ─both click Next→ SetRandomPaymentRound + LeaveGame("EndGameFlow")

@@ -27,6 +27,10 @@ Usage:
 Outputs in OUT_DIR: experiments.csv (one row per run), players.csv (one row per run and role), rounds.csv (one row per
 round record), legacy_keys.csv, unknown_keys.csv. Personal fields of the final record (Name, Email, PhoneNumber, ID) are
 left out unless --include-pii is given. Values stored as JSON strings (legacy style) are decoded automatically.
+
+players.csv, last columns: Completed and StoredRoundResult are the final record's own Completed and PaymentRoundResult
+fields. Records saved before these fields existed leave both columns empty; that is not an issue. PaymentRoundResult
+stays what it always was: the result found in the round record of the payment round.
 """
 import csv
 import json
@@ -131,7 +135,8 @@ def main(argv):
            "PlayerName", "otherPlayerName", "Key", "KeyFormat", "KeyScenarioCheck", "Duplicate"]
     player_cols = ["RunId", "PlayerRole", "OwnerPlayerId", "RoundsPresent", "RoundsMissing", "FinalPresent",
                    "WinRandIndex", "PaymentRoundResult", "Winnings", "WinningsCheck", "UserID", "SurveyID",
-                   "RoundKeysListed", "FinalKey"] + (PII_FIELDS if include_pii else [])
+                   "RoundKeysListed", "FinalKey"] + (PII_FIELDS if include_pii else []) \
+        + ["Completed", "StoredRoundResult"]
     exp_cols = ["RunId", "RunIdShared", "RoomName", "Roles", "DistinctPlayerIds", "Complete", "SameWinRandIndex",
                 "CrossChecks", "Issues", "KeyFormats"]
 
@@ -213,6 +218,14 @@ def main(argv):
                         win_ok = abs(winnings_formula(win_res) - rec.get("Winnings", -1)) < 1e-2
                         if not win_ok:
                             issues.append("P%d Winnings != 30 + max(0, (x - 45) * 1.5)" % role)
+                    stored = rec.get("PaymentRoundResult")
+                    if stored is not None and win_res is not None and abs(stored - win_res) > 1e-3:
+                        issues.append("P%d stored payment-round result %s != round record %s" % (role, stored, win_res))
+                    completed = rec.get("Completed")
+                    if completed is False:
+                        issues.append("P%d final record is marked as not completed" % role)
+                    elif completed is True and missing:
+                        issues.append("P%d final record is marked as completed but rounds are missing" % role)
                     listed = rec.get("RoundKeys") or []
                     unlisted = []
                     for k in listed:
@@ -224,11 +237,12 @@ def main(argv):
                     wp.writerow([run, role, owner, len(present), " ".join(map(str, missing)), True, idx, win_res,
                                  rec.get("Winnings"), {None: "n/a", True: "ok", False: "MISMATCH"}[win_ok],
                                  rec.get("UserID"), rec.get("SurveyID"), len(listed), fin["key"]]
-                                + ([rec.get(x) for x in PII_FIELDS] if include_pii else []))
+                                + ([rec.get(x) for x in PII_FIELDS] if include_pii else [])
+                                + [completed, stored])
                 else:
                     issues.append("P%d final record missing" % role)
                     wp.writerow([run, role, "", len(present), " ".join(map(str, missing)), False, "", "", "", "n/a",
-                                 "", "", "", ""] + (["" for _ in PII_FIELDS] if include_pii else []))
+                                 "", "", "", ""] + (["" for _ in PII_FIELDS] if include_pii else []) + ["", ""])
                 if len(role_owners) > 1:
                     issues.append("P%d records from %d different players" % (role, len(role_owners)))
                 owners |= role_owners
@@ -251,6 +265,8 @@ def main(argv):
             first = next((rounds[k][0]["rec"] for k in sorted(rounds) if k[0] == run), None) or \
                 next((finals[k][0]["rec"] for k in sorted(finals) if k[0] == run), {})
             same_idx = len(set(win_index.values())) == 1 and len(win_index) == 2
+            if len(win_index) == 2 and not same_idx:
+                issues.append("payment round differs between the players: %s" % win_index)
             complete = not issues
             we.writerow([run, first.get("RunIdShared"), first.get("RoomName"), " ".join(map(str, roles)), len(owners),
                          complete, same_idx, " ".join(cross), " | ".join(issues), " ".join(sorted(formats))])

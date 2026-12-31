@@ -1,5 +1,4 @@
 
-using System.Collections.Generic;
 using UnityEngine;
 using Photon.Pun;
 using UnityEngine.UI;
@@ -19,16 +18,20 @@ public class Launcher : MonoBehaviourPunCallbacks
     public Text playerName;
     public Text playerEmail;
 
-    [SerializeField] public Text[] roomTextButtons;
     [SerializeField] public Text roomStatusText; // Lobby message shown when joining a room fails
 
+    // Automatic matchmaking (Cut and Choose): waiting / timeout panel and how long one search may take.
+    [SerializeField] private MatchmakingPanel matchmakingPanel;
+    [SerializeField] private float matchmakingSeconds = (float)MatchmakingFlow.DefaultSearchSeconds;
+    private MatchmakingFlow matchmaking;
+    private int searchScenario = 1;
 
-    private string[] roomNames = { "Room_1", "Room_2", "Room_3", "Room_4" };
     private string[] sceneName = { "CutScene" };
     // private string sceneToLoad = "CutScene";
     private string sceneToLoad = "CutSceneAITutorial";
-    //public Room[] rooms = {null, null, null };
-    private int roomCounter = 0;
+    // Round Robin / demo rooms only (their buttons are inactive in MainScene).
+    private bool fixedRoomFlow;
+    private string pendingFixedRoom;
 #if UNITY_EDITOR || DEVELOPMENT_BUILD
     private const string TestGameVersion = "uxtest"; // Photon AppVersion becomes "uxtest_<PUN version>"
 #endif
@@ -55,7 +58,7 @@ public class Launcher : MonoBehaviourPunCallbacks
         // C1: only before a connection. MainScene also loads while still connected (Home/exit, the connection notice's
         // return, EndGameFlow -> Home); setting GameVersion then would move the next master-server authentication to
         // "0.0.1_2.42", a separate matchmaking pool. IsConnected stays true while switching from the game server back to
-        // the master server. A fresh start is unchanged: ConnectUsingSettings() in Start overwrites this with the settings'
+        // the master server. A fresh start is unchanged: ConnectUsingSettings() in Connect overwrites this with the settings'
         // AppVersion, so the client connects as before (empty AppVersion -> "_2.42").
         if (!PhotonNetwork.IsConnected)
         {
@@ -70,86 +73,194 @@ public class Launcher : MonoBehaviourPunCallbacks
 
     void Start()
     {
-        //LauncherInst = this;
-        if (!PhotonNetwork.IsConnected)
+        // The lobby needs no Photon connection: the entry button connects (Connect below). A page that is only open in the
+        // lobby, or came back here from a game, does not use one of the plan's concurrent connections.
+        if (PhotonNetwork.IsConnected)
         {
-
-
-            this.loadingText.text = "Connecting to the game server...";
-            //PhotonNetwork.AutomaticallySyncScene = true;
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-#if UNITY_EDITOR || DEVELOPMENT_BUILD
-            // Test isolation: Editor and Development builds join a separate Photon matchmaking pool
-            // (same App ID and region, different AppVersion) so tests never meet research participants.
-            AppSettings testSettings = PhotonNetwork.PhotonServerSettings.AppSettings.CopyTo(new AppSettings());
-            testSettings.AppVersion = TestGameVersion;
-            PhotonNetwork.ConnectUsingSettings(testSettings);
-            Debug.Log("TEST MODE: Photon AppVersion = " + PhotonNetwork.AppVersion);
-#else
-            PhotonNetwork.ConnectUsingSettings();
-#endif
+            PhotonNetwork.Disconnect();
         }
-        else
+        this.menu.SetActive(true);
+        this.loadingScreen.SetActive(false);
+        if (matchmakingPanel != null)
         {
-            this.menu.SetActive(true);
-            this.loadingScreen.SetActive(false);
-            Debug.Log("Connected");
-        }
-        for (int i = 0; i < roomTextButtons.Length; i++)
-        {
-            roomTextButtons[i].text = $"Room {i + 1}  (0/2 players)";
+            matchmakingPanel.Hide();
         }
         IdentityEntryGate.Begin(); // bounded identity recovery; a dialog only when the survey identifiers are missing
     }
 
 
 
+    // Starts the connection of one search. Same App ID, region and AppVersion as before; only the moment changed (the entry
+    // button instead of the page load). By then the entry identity check is decided, so the Photon user ID is final.
+    private static bool Connect()
+    {
+        PhotonNetwork.AutomaticallySyncScene = true;
+        PhotonNetwork.AuthValues = Config.inst != null && Config.inst.HasSurveyIds()
+            ? new AuthenticationValues(MatchmakingFlow.PrivateUserId(Config.inst.surveyID, Config.inst.userID))
+            : null; // regular play: Photon assigns a random user ID
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
+        // Test isolation: Editor and Development builds join a separate Photon matchmaking pool
+        // (same App ID and region, different AppVersion) so tests never meet research participants.
+        AppSettings testSettings = PhotonNetwork.PhotonServerSettings.AppSettings.CopyTo(new AppSettings());
+        testSettings.AppVersion = TestGameVersion;
+        bool started = PhotonNetwork.ConnectUsingSettings(testSettings);
+        Debug.Log("TEST MODE: Photon AppVersion = " + PhotonNetwork.AppVersion);
+        return started;
+#else
+        return PhotonNetwork.ConnectUsingSettings();
+#endif
+    }
+
     public override void OnConnectedToMaster()
     {
-
-        PhotonNetwork.JoinLobby();
-        this.loadingText.text = "Loading the lobby...";
-
+        if (this.pendingFixedRoom != null)
+        {
+            string room = this.pendingFixedRoom;
+            this.pendingFixedRoom = null;
+            PhotonNetwork.JoinOrCreateRoom(room, new RoomOptions { MaxPlayers = 2 }, null);
+        }
     }
-
-    public override void OnJoinedLobby()
-    {
-        this.loadingScreen.SetActive(false);
-        this.menu.SetActive(true);
-    }
-
 
     public override void OnCreatedRoom()
     {
+        if (!this.fixedRoomFlow)
+        {
+            return; // automatic matchmaking starts the scene only when both players are in the room (StartMatch)
+        }
         this.loadingScreen.SetActive(false);
-        //rooms[0] = PhotonNetwork.CurrentRoom;
         PhotonNetwork.LoadLevel(this.sceneToLoad);
     }
 
-    // Cloud Save batch: early cache of the experiment's shared run ID (room property) and this client's role. Reliable
-    // only for the room creator: on the joining client the room's scene sync can unload the lobby before this callback
-    // runs (observed in test). The authoritative capture is Player.InitDatabaseAsync at the start of every real round,
-    // which both clients run inside the room before their first research save.
-    public override void OnJoinedRoom()
+    // =================================================
+    //------------------- CUT AND CHOOSE: automatic matchmaking ----------------
+    //=================================================
+
+    // The lobby's entry button. One press = one search; the menu is hidden while it runs, and a second press is ignored.
+    public void FindMatch()
     {
-        ExperimentRun.CaptureFromRoom();
+        StartSearch(1);
     }
 
-    /*    public override void OnJoinedRoom()
+    // Earlier fixed-room and test-scenario buttons (inactive in MainScene, still wired): the same automatic matchmaking.
+    public void CreateAITutorialGame1(int roomIndex)
+    {
+        StartSearch(1);
+    }
+
+    public void CreateGame1(int roomIndex)
+    {
+        StartSearch(1);
+    }
+
+    public void CreateTetsGame1(int scenarioNumber)
+    {
+        StartSearch(scenarioNumber);
+    }
+
+    private void StartSearch(int scenarioNumber)
+    {
+        if (matchmaking != null && matchmaking.IsActive) return; // already searching or starting
+        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
+        if (playerName.text == "") return;
+
+        this.fixedRoomFlow = false;
+        this.searchScenario = scenarioNumber;
+        PlayerData.inst.SetPlayerData(this.playerName.text, this.playerEmail.text, "", "");
+        PhotonNetwork.NickName = playerName.text;
+        ResetExperimentSessionState();
+        Config.inst.createConfig(scenarioNumber, 0);
+        if (this.roomStatusText != null)
         {
-            this.loadingScreen.SetActive(false);
-            PhotonNetwork.LoadLevel(roomNames[0]);
-        }*/
+            this.roomStatusText.text = "";
+        }
+        this.menu.SetActive(false);
+        this.loadingScreen.SetActive(false);
+        matchmakingPanel.ShowSearching(CancelSearch);
 
+        if (matchmaking != null)
+        {
+            matchmaking.Dispose();
+        }
+        matchmaking = new MatchmakingFlow(PhotonNetwork.NetworkingClient, () => Time.realtimeSinceStartupAsDouble, Connect,
+            ExperimentRun.NewRoomProperties, StartMatch, matchmakingSeconds);
+        matchmaking.PhaseChanged += OnMatchmakingPhase;
+        matchmaking.MatchFound += OnMatchFound;
+        matchmaking.Ended += OnSearchEnded;
+        matchmaking.Begin();
+    }
 
+    // Both players are in the room and nobody else can enter it.
+    private void OnMatchFound()
+    {
+        // Early cache of the experiment's shared run ID (room property) and this client's role. The authoritative capture is
+        // Player.InitDatabaseAsync at the start of every real round, before the first research save.
+        ExperimentRun.CaptureFromRoom();
+        matchmakingPanel.ShowMatchFound();
+    }
 
-    // Batch 6 (owner-approved): the new-experiment boundary on this client. The Cut-and-Choose room buttons
-    // (CreateAITutorialGame1, CreateGame1, CreateTetsGame1) call this before createConfig(..., 0) re-initialises the
-    // condition and round counter. Here the client is in the lobby: not in a room, no map cells loaded, no round
-    // message pending, and the previous session's EndGameFlow (Finish/save) is gone. Session-local state then starts
-    // exactly as after a page load: map-cell keys from 0 (the Cut RPC carries them; both clients must count from the
-    // same start) and an empty result list for the round-6 payment draw. Rounds within the experiment are untouched.
+    // Master client only, exactly once per match; the other player follows through Photon's scene synchronization.
+    private void StartMatch()
+    {
+        PhotonNetwork.LoadLevel(this.sceneToLoad);
+    }
+
+    private void OnMatchmakingPhase(MatchmakingFlow.Phase phase)
+    {
+        // The first line of a wait and its end are enough in a participant's console; no names, survey or user IDs.
+        Debug.Log("MATCH: " + phase + " (searches " + matchmaking.Searches + ", reconnects " + matchmaking.Reconnects
+            + (matchmaking.LastProblem != "" ? ", last problem: " + matchmaking.LastProblem : "") + ")");
+        if (phase == MatchmakingFlow.Phase.Searching)
+        {
+            matchmakingPanel.ShowSearching(CancelSearch); // also when a found partner left again before the start
+        }
+    }
+
+    private void OnSearchEnded(MatchmakingFlow.Outcome outcome)
+    {
+        if (outcome == MatchmakingFlow.Outcome.Cancelled)
+        {
+            ReturnToMenu();
+        }
+        else
+        {
+            matchmakingPanel.ShowEnded(outcome, RetrySearch, ReturnToMenu);
+        }
+    }
+
+    private void CancelSearch()
+    {
+        if (matchmaking != null)
+        {
+            matchmaking.Cancel();
+        }
+    }
+
+    private void RetrySearch()
+    {
+        StartSearch(this.searchScenario);
+    }
+
+    private void ReturnToMenu()
+    {
+        matchmakingPanel.Hide();
+        this.menu.SetActive(true);
+    }
+
+    private void OnDestroy()
+    {
+        if (matchmaking != null)
+        {
+            matchmaking.Dispose(); // the lobby is unloaded: later Photon events belong to the game scenes
+            matchmaking = null;
+        }
+    }
+
+    // Batch 6 (owner-approved): the new-experiment boundary on this client. StartSearch (every Cut-and-Choose entry)
+    // calls this before createConfig(..., 0) re-initialises the condition and round counter. Here the client is in the
+    // lobby: not in a room, no map cells loaded, no round message pending, and the previous session's EndGameFlow
+    // (Finish/save) is gone. Session-local state then starts exactly as after a page load: map-cell keys from 0 (the Cut
+    // RPC carries them; both clients must count from the same start) and an empty result list for the round-6 payment
+    // draw. Rounds within the experiment are untouched.
     private static void ResetExperimentSessionState()
     {
         int previousKeys = PointOfState.ResetKeyCounter();
@@ -165,111 +276,6 @@ public class Launcher : MonoBehaviourPunCallbacks
     }
 
     //=================================================
-    //------------------- GAME AI TUTORIAL 1 ----------------
-    //=================================================
-
-    public void CreateAITutorialGame1(int roomIndex)
-    {
-        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
-        if (playerName.text != "")
-        {
-
-            PlayerData.inst.SetPlayerData(this.playerName.text, this.playerEmail.text, "", "");
-            PhotonNetwork.NickName = playerName.text;
-            int scenarioNumber = 1;
-            ResetExperimentSessionState();
-            Config.inst.createConfig(scenarioNumber,0);
-            RoomOptions opt = new RoomOptions();
-            opt.MaxPlayers = 2;
-            opt.CustomRoomProperties = ExperimentRun.NewRoomProperties(); // used only if this client creates the room
-
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-            this.loadingText.text = "Joining the room...";
-            Debug.Log(PhotonNetwork.JoinOrCreateRoom(roomNames[roomIndex < roomNames.Length ? roomIndex : 0], opt, PhotonNetwork.CurrentLobby));
-
-            print(PhotonNetwork.CurrentLobby);
-            print(PhotonNetwork.CurrentRoom);
-        }
-    }
-
-    //=================================================
-    //------------------- GAME 1 ----------------
-    //=================================================
-
-    public void CreateGame1(int roomIndex)
-    {
-        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
-        if (playerName.text != "")
-        {
-
-            PlayerData.inst.SetPlayerData(this.playerName.text, this.playerEmail.text, "", "");
-            PhotonNetwork.NickName = playerName.text;
-            int scenarioNumber = 1;
-            ResetExperimentSessionState();
-            Config.inst.createConfig(scenarioNumber,0);
-            //           if (rooms[0] == null)
-            //         {
-            RoomOptions opt = new RoomOptions();
-            opt.MaxPlayers = 2;
-            opt.CustomRoomProperties = ExperimentRun.NewRoomProperties(); // used only if this client creates the room
-
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-            this.loadingText.text = "Joining the room...";
-            Debug.Log(PhotonNetwork.JoinOrCreateRoom(roomNames[roomIndex < roomNames.Length ? roomIndex : 0], opt, PhotonNetwork.CurrentLobby));
-
-            /*            }
-                        else
-                        {
-
-                            this.loadingText.text = "Joining room...";
-                            this.loadingScreen.SetActive(true);
-
-                            PhotonNetwork.JoinRoom(roomNames[0]);
-                        }*/
-            /*       
-             PhotonNetwork.CreateRoom(roomNames[0], opt);
-                          this.menu.SetActive(false);
-                          this.loadingText.text = "Create room...";*/
-            print(PhotonNetwork.CurrentLobby);
-            print(PhotonNetwork.CurrentRoom);
-
-            //loadingScreen.SetActive(true);
-            //PhotonNetwork.LoadLevel(roomNames[0]);
-            //SceneManager.LoadScene(roomNames[0]);
-        }
-    }
-
-    // =================================================
-    //------------------- TEST GAME 1 ----------------  
-    //=================================================
-    public void CreateTetsGame1(int scenarioNumber)
-    {
-        if (!IdentityEntryGate.MayJoinRoom()) return; // identity dialog awaiting a decision: no room is joined
-        if (playerName.text != "")
-        {
-
-            PlayerData.inst.SetPlayerData(this.playerName.text, this.playerEmail.text, "", "");
-            PhotonNetwork.NickName = playerName.text;
-            ResetExperimentSessionState();
-            Config.inst.createConfig(scenarioNumber, 0);
-            RoomOptions opt = new RoomOptions();
-            opt.MaxPlayers = 2;
-            opt.CustomRoomProperties = ExperimentRun.NewRoomProperties(); // used only if this client creates the room
-
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-            this.loadingText.text = "Joining the room...";
-            Debug.Log(PhotonNetwork.JoinOrCreateRoom(roomNames[0], opt, PhotonNetwork.CurrentLobby));
-
-            print(PhotonNetwork.CurrentLobby);
-            print(PhotonNetwork.CurrentRoom);
-
-        }
-    }
-
-    //=================================================
     //------------------- GAME 2 - RR ----------------
     //=================================================
     public void CreateGame2(int scenarioNumber)
@@ -281,16 +287,8 @@ public class Launcher : MonoBehaviourPunCallbacks
             PhotonNetwork.NickName = playerName.text;
 
             Config.inst.createConfig(scenarioNumber, 0);
-            RoomOptions opt = new RoomOptions();
-            opt.MaxPlayers = 2;
-
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-            this.loadingText.text = "Joining the room...";
             this.sceneToLoad = "DemoScene";
-            Debug.Log(PhotonNetwork.JoinOrCreateRoom("DemoScene", opt, PhotonNetwork.CurrentLobby));
-            print(PhotonNetwork.CurrentLobby);
-            print(PhotonNetwork.CurrentRoom);
+            JoinFixedRoom("DemoScene");
         }
 
 
@@ -308,25 +306,32 @@ public class Launcher : MonoBehaviourPunCallbacks
             PhotonNetwork.NickName = playerName.text;
 
             Config.inst.createConfig(scenarioNumber, 0);
-            RoomOptions opt = new RoomOptions();
-            opt.MaxPlayers = 2;
-
-            this.menu.SetActive(false);
-            this.loadingScreen.SetActive(true);
-            this.loadingText.text = "Joining the room...";
             this.sceneToLoad = "RRScene";
             // this.sceneToLoad = "RRTestScene";
-            Debug.Log(PhotonNetwork.JoinOrCreateRoom(this.sceneToLoad, opt, PhotonNetwork.CurrentLobby));
-            print(PhotonNetwork.CurrentLobby);
-            print(PhotonNetwork.CurrentRoom);
+            JoinFixedRoom(this.sceneToLoad);
         }
 
 
     }
 
+    // Round Robin / demo: one fixed room per scene, as before; connects first because the lobby itself is not connected.
+    private void JoinFixedRoom(string roomName)
+    {
+        this.menu.SetActive(false);
+        this.loadingScreen.SetActive(true);
+        this.loadingText.text = "Joining the room...";
+        this.fixedRoomFlow = true;
+        this.pendingFixedRoom = roomName;
+        Connect();
+    }
+
 
     public override void OnJoinRoomFailed(short returnCode, string message)
     {
+        if (!this.fixedRoomFlow)
+        {
+            return; // automatic matchmaking handles it (MatchmakingFlow)
+        }
 
         // Display a message to the user indicating that the room is full
         Debug.Log("Room is full. Cannot join.");
@@ -342,25 +347,13 @@ public class Launcher : MonoBehaviourPunCallbacks
 
 
 
-    public override void OnRoomListUpdate(List<RoomInfo> roomList)
-    {
-        foreach (var room in roomList)
-        {
-            for (int i = 0; i < roomNames.Length; i++)
-            {
-                if (room.Name == roomNames[i])
-                {
-                    roomTextButtons[i].text = $"Room {i + 1}  ({room.PlayerCount}/2 players)";
-                }
-            }
-        }
-    }
-
-
     // Update is called once per frame
     void Update()
     {
-        //print(PhotonNetwork.CurrentRoom);
+        if (matchmaking != null)
+        {
+            matchmaking.Tick();
+        }
     }
 
 

@@ -71,6 +71,18 @@ def add_run(items_by_role, run, drawn, key_style, rounds=range(6), final_roles=(
             items_by_role[role][fk] = final_record(run, role, owner, 2, keys)
 
 
+def add_verification_fields(items_by_role, completed=True):
+    """The fields added to the final record for payment checks (records without them are the older layout)."""
+    for role in (1, 2):
+        for key, rec in items_by_role[role].items():
+            if rec.get("RecordType") == "final":
+                rounds = [r for r in items_by_role[role].values()
+                          if r.get("RecordType") == "round" and r["RunId"] == rec["RunId"]
+                          and r["ScenarioNum"] == rec["WinRandIndex"]]
+                rec["PaymentRoundResult"] = rounds[0]["SumOfMyPart"]
+                rec["Completed"] = completed
+
+
 class ExportTests(unittest.TestCase):
     def export(self, docs):
         """docs: list of (filename, json document). Returns dict of CSV name -> list of row dicts."""
@@ -106,6 +118,26 @@ class ExportTests(unittest.TestCase):
         self.assertTrue(all(r["Key"].startswith("CutAChoose_" + r["ScenarioNum"] + "_Chat_") for r in rows))
         self.assertTrue(all(r["KeyScenarioCheck"] == "ok" for r in res["rounds"]))
         self.assertTrue(all(p["WinningsCheck"] == "ok" and p["FinalKey"].startswith("PlayerData_") for p in res["players"]))
+
+    def test_verification_fields_are_exported_and_checked(self):
+        items = {1: {}, 2: {}}
+        add_run(items, "20261113-100000-aaaaaa", "Info", "readable")
+        add_verification_fields(items)
+        add_run(items, "20261113-110000-bbbbbb", "Chat", "readable")   # older layout, no new fields
+        docs = [("player-A.json", items[1]), ("player-B.json", items[2])]
+        res = self.export(docs)
+        self.assertTrue(all(r["Complete"] == "True" for r in res["experiments"]), res["experiments"])
+        by = {(p["RunId"], p["PlayerRole"]): p for p in res["players"]}
+        new, old = by[("20261113-100000-aaaaaa", "1")], by[("20261113-110000-bbbbbb", "1")]
+        self.assertEqual((new["Completed"], new["StoredRoundResult"], new["PaymentRoundResult"]), ("True", "50.0", "50.0"))
+        self.assertEqual((old["Completed"], old["StoredRoundResult"], old["PaymentRoundResult"]), ("", "", "50.0"))
+        items[1]["PlayerData_20261113-100000-aaaaaa_P1"]["PaymentRoundResult"] = 61.0
+        items[2]["PlayerData_20261113-100000-aaaaaa_P2"]["Completed"] = False
+        items[2]["PlayerData_20261113-110000-bbbbbb_P2"]["WinRandIndex"] = 4
+        runs = self.runs(self.export(docs))
+        self.assertIn("P1 stored payment-round result 61.0 != round record 50.0", runs["20261113-100000-aaaaaa"]["Issues"])
+        self.assertIn("P2 final record is marked as not completed", runs["20261113-100000-aaaaaa"]["Issues"])
+        self.assertIn("payment round differs between the players", runs["20261113-110000-bbbbbb"]["Issues"])
 
     def test_cc_and_readable_and_legacy_mixed(self):
         items = {1: {}, 2: {}}

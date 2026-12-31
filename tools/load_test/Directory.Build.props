@@ -1,0 +1,7 @@
+<Project>
+  <!-- Build output outside the OneDrive-synchronized repository (set by the README's commands). -->
+  <PropertyGroup Condition="'$(LOADTEST_OUT)' != ''">
+    <BaseIntermediateOutputPath>$(LOADTEST_OUT)\obj\$(MSBuildProjectName)\</BaseIntermediateOutputPath>
+    <OutputPath>$(LOADTEST_OUT)\bin\$(MSBuildProjectName)\</OutputPath>
+  </PropertyGroup>
+</Project>
