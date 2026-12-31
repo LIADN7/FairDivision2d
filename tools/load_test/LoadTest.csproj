@@ -1,0 +1,43 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Builds the game's own matchmaking class and the project's vendored Photon Realtime client into a console tool.
+       Nothing here is part of the Unity project (the tools folder is outside Assets), so it can never reach a game build. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>FairDivision.LoadTest</RootNamespace>
+    <AssemblyName>loadtest</AssemblyName>
+    <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <TreatWarningsAsErrors>false</TreatWarningsAsErrors>
+    <!-- Warnings of the vendored Photon sources (obsolete APIs, unused members). -->
+    <NoWarn>$(NoWarn);CS0618;CS0649;CS0169;CS0414;CS0067;CS0108;CS0162;CS1591;SYSLIB0021;NU1701</NoWarn>
+    <ServerGarbageCollection>false</ServerGarbageCollection>
+    <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
+  </PropertyGroup>
+  <PropertyGroup>
+    <AssetsDir>$(MSBuildProjectDirectory)\..\..\Assets</AssetsDir>
+    <RealtimeDir>$(AssetsDir)\Photon\PhotonRealtime\Code</RealtimeDir>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Include="*.cs" />
+    <Compile Include="$(AssetsDir)\Script\Matchmaking\MatchmakingFlow.cs" Link="Game\MatchmakingFlow.cs" />
+    <Reference Include="Photon3Unity3D">
+      <HintPath>$(AssetsDir)\Photon\PhotonLibs\netstandard2.0\Photon3Unity3D.dll</HintPath>
+    </Reference>
+    <ProjectReference Include="UnityStub\UnityEngine.csproj" />
+  </ItemGroup>
+  <!-- The project's Photon Realtime client, unchanged except for one line: outside Unity its files do not say which Hashtable
+       they mean, so the condition of that using directive is switched on in a copy in the build folder. -->
+  <Target Name="CopyPhotonRealtime" BeforeTargets="CoreCompile">
+    <ItemGroup>
+      <RealtimeSource Include="$(RealtimeDir)\*.cs" Exclude="$(RealtimeDir)\ConnectionHandler.cs;$(RealtimeDir)\SupportLogger.cs;$(RealtimeDir)\CustomTypesUnity.cs" />
+    </ItemGroup>
+    <MakeDir Directories="$(IntermediateOutputPath)Photon" />
+    <WriteLinesToFile File="$(IntermediateOutputPath)Photon\%(RealtimeSource.Filename).cs" Overwrite="true"
+      Lines="$([MSBuild]::Escape($([System.IO.File]::ReadAllText('%(RealtimeSource.FullPath)').Replace('#if SUPPORTED_UNITY || NETFX_CORE', '#if true'))))" />
+    <ItemGroup>
+      <Compile Include="$(IntermediateOutputPath)Photon\%(RealtimeSource.Filename).cs" />
+    </ItemGroup>
+  </Target>
+</Project>
